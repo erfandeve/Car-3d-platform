@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Car 3D Platform – Online-Shop für Autoersatzteile
 
-## Getting Started
+Online-Shop für den Autoteilehändler „لوازم یدکی مرادی“ (Persisch, RTL) mit einem interaktiven 3D-Hero:
+Ein Peugeot 405 lässt sich drehen. Klickt man auf einen Bereich (Motorhaube, Rad, Scheinwerfer, Scheibe, Auspuff),
+fährt die Kamera heran, die Haube öffnet sich bzw. das Rad wird herausgezogen, und die passenden Produkte werden angezeigt.
 
-First, run the development server:
+## Tech-Stack
+
+- **Next.js 16** (App Router, Cache Components / Partial Prerendering), **React 19**, **TypeScript**
+- **Tailwind CSS v4**, Schrift Vazirmatn (lokal eingebunden)
+- **Three.js** mit **@react-three/fiber** und **@react-three/drei** für den 3D-Hero
+- **zustand** (Warenkorb, Merkliste), **zod** + **react-hook-form** (Validierung), **jose** (signierte Sessions)
+
+## Funktionen
+
+- Startseite mit 3D-Hero, Fahrzeugsuche, Kategorien und Produkt-Slidern
+- Produktliste mit Filtern (Kategorie, Fahrzeug, Marke, Preis) und Sortierung, Kategorieseiten, Produktseite
+- Warenkorb, Checkout mit Gutscheincodes, Zahlungsseite (Mock-Gateway), Bestellübersicht
+- Login per Passwort oder Einmalcode, Registrierung, Kundenkonto, Merkliste, Kontaktformular
+- SEO: Metadaten, JSON-LD (Store, Product, Breadcrumb), Sitemap, robots.txt, Web-Manifest
+- Sicherheit: CSP und Security-Header, httpOnly-Session-Cookie, Same-Origin-Prüfung, Rate-Limiting,
+  serverseitige Validierung und Preisberechnung, scrypt-Passwort-Hashing
+
+## Lokal starten
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Produktion / Server
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm ci
+npm run build
+npm start          # Port über PORT=3000 änderbar
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Umgebungsvariablen:
 
-## Learn More
+| Variable | Pflicht | Beschreibung |
+| --- | --- | --- |
+| `SESSION_SECRET` | ja | Mindestens 32 zufällige Zeichen, z. B. `openssl rand -base64 48` |
+| `NEXT_PUBLIC_SITE_URL` | empfohlen | Öffentliche URL, z. B. `https://example.com` (für Canonical-Links, Sitemap, Same-Origin-Prüfung) |
 
-To learn more about Next.js, take a look at the following resources:
+Die App sollte hinter HTTPS laufen (Reverse-Proxy wie nginx), da das Session-Cookie in Produktion `secure` ist.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Noch Mock (Backend folgt)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Produkte: statische Daten in `src/lib/data/` – Zugriff gekapselt in `src/lib/catalog.ts`
+- Benutzer und Bestellungen: In-Memory in `src/lib/server/mock-db.ts` (gehen beim Neustart verloren)
+- Zahlungsgateway simuliert; Einmalcode wird nur im Entwicklungsmodus im Server-Log ausgegeben
 
-## Deploy on Vercel
+Für ein echtes Backend müssen nur `catalog.ts` und `mock-db.ts` durch API-Aufrufe ersetzt werden.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## 3D-Modell
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Bereiche, Kamerapositionen und Produktkategorien des Heros: `src/components/hero/zones.ts`
+- Das Modell wurde mit `scripts/optimize-car.mjs` von 115 MB auf 1,2 MB reduziert und in
+  Haube, Räder und Karosserie aufgeteilt:
+
+  ```bash
+  node scripts/optimize-car.mjs pfad/zum/peugeot_405.glb public/models/peugeot-405.glb
+  ```
+
+„Peugeot 405 GLX 1987“ von [Mpgs Studios](https://sketchfab.com/3d-models/peugeot-405-glx-1987-3cecab982cd14218b5447f69cb0603fb),
+lizenziert unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
