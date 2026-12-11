@@ -13,7 +13,8 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  `connect-src 'self'${isDev ? " ws: wss:" : ""}`,
+  // blob: für eingebettete Texturen der GLB-Modelle (GLTFLoader lädt sie per fetch)
+  `connect-src 'self' blob:${isDev ? " ws: wss:" : ""}`,
   "worker-src 'self' blob:",
   "media-src 'self'",
   "object-src 'none'",

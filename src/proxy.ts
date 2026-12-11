@@ -5,7 +5,7 @@ import { jwtVerify } from "jose";
  * Proxy: مسیرهای حساب کاربری و تسویه‌حساب فقط با نشست معتبر قابل دسترسی‌اند.
  * این یک بررسی خوش‌بینانه (optimistic) است؛ Route Handlerها نشست را دوباره بررسی می‌کنند.
  */
-const PROTECTED = ["/account", "/checkout"];
+const PROTECTED = ["/account", "/checkout", "/admin"];
 
 function key() {
   const s = process.env.SESSION_SECRET;
@@ -19,7 +19,11 @@ export async function proxy(req: NextRequest) {
   const token = req.cookies.get("mrd_session")?.value;
   if (token) {
     try {
-      await jwtVerify(token, key(), { algorithms: ["HS256"] });
+      const { payload } = await jwtVerify(token, key(), { algorithms: ["HS256"] });
+      // Admin-Bereich für Nicht-Admins verbergen (echte 404); die Seiten prüfen die Rolle zusätzlich in der DB.
+      if (pathname.startsWith("/admin") && payload.role !== "ADMIN") {
+        return NextResponse.rewrite(new URL("/_not-found", req.url), { status: 404 });
+      }
       return NextResponse.next();
     } catch {
       /* نشست نامعتبر → ورود */
@@ -34,5 +38,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/account/:path*", "/checkout/:path*"],
+  matcher: ["/account/:path*", "/checkout/:path*", "/admin/:path*"],
 };

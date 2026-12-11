@@ -1,11 +1,14 @@
 import Link from "next/link";
-import { ShieldCheck, Truck, Wrench } from "lucide-react";
-import { getProductsByCategories } from "@/lib/catalog";
+import { getHeroProducts } from "@/lib/catalog";
 import { HeroShell } from "./HeroShell";
-import { HERO_CATEGORIES } from "./zones";
+import { HERO_CARS, HERO_CATEGORIES } from "./zones";
 
 export async function Hero() {
-  const products = await getProductsByCategories(HERO_CATEGORIES, 6);
+  const products = await getHeroProducts(
+    HERO_CATEGORIES,
+    HERO_CARS.map((c) => c.id),
+    6,
+  );
   return (
     <HeroShell
       products={products}
@@ -19,10 +22,10 @@ export async function Hero() {
             لوازم یدکی <span className="text-brand-500">مرادی</span>
             <span className="mt-2 block text-lg font-bold text-white/80 sm:text-2xl">قطعه‌ی درست، برای خودروی شما</span>
           </h1>
-          <p className="mt-4 hidden max-w-sm text-sm leading-7 text-white/60 sm:block">
-            روی هر قسمت خودرو بزنید؛ کاپوت باز می‌شود، چرخ جدا می‌شود و قطعه‌های همان بخش را می‌بینید. اصالت کالا تضمینی است.
+          <p className="mx-auto mt-3 hidden max-w-lg text-sm leading-7 text-white/60 sm:block">
+            خودروی خود را انتخاب کنید و روی هر قسمت آن بزنید؛ کاپوت باز می‌شود، چرخ جدا می‌شود و فقط قطعه‌های سازگار با همان خودرو را می‌بینید.
           </p>
-          <div className="mt-6 hidden flex-wrap gap-2 sm:flex">
+          <div className="mt-5 hidden justify-center gap-2 sm:flex">
             <Link href="/products" className="inline-flex h-11 items-center rounded-xl bg-brand-500 px-5 text-sm font-bold text-white transition hover:bg-brand-600">
               مشاهده‌ی همه‌ی قطعات
             </Link>
@@ -30,11 +33,6 @@ export async function Hero() {
               جستجو بر اساس خودرو
             </Link>
           </div>
-          <ul className="mt-8 hidden gap-5 text-xs text-white/55 lg:flex">
-            <li className="flex items-center gap-1.5"><ShieldCheck className="size-4 text-brand-400" aria-hidden />ضمانت اصالت</li>
-            <li className="flex items-center gap-1.5"><Truck className="size-4 text-brand-400" aria-hidden />ارسال به سراسر ایران</li>
-            <li className="flex items-center gap-1.5"><Wrench className="size-4 text-brand-400" aria-hidden />مشاوره‌ی فنی رایگان</li>
-          </ul>
         </>
       }
     />

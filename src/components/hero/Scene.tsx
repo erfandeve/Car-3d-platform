@@ -5,10 +5,12 @@ import * as THREE from "three";
 import { Suspense, useEffect, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { CameraControls, CameraControlsImpl, ContactShadows, Environment, Grid, Lightformer } from "@react-three/drei";
-import { CarModel } from "./CarModel";
+import { Car405 } from "./Car405";
+import { DenaCar } from "./DenaCar";
 import { useHero } from "./heroStore";
-import { OVERVIEW, subZoneById, zoneById } from "./zones";
+import { HERO_CARS, place, subZoneById, toWorld, zoneById, type View } from "./zones";
 import { markerRegistry } from "./Markers";
+import { damp } from "./parts";
 
 const { ACTION } = CameraControlsImpl;
 
@@ -40,10 +42,14 @@ export default function Scene({ active, reducedMotion }: { active: boolean; redu
           <Lightformer form="ring" color="#ee5a17" intensity={2} position={[0, 2.5, -9]} scale={5} />
         </Environment>
 
-        <CarModel />
+        {HERO_CARS.map((c) => (
+          <group key={c.id} position={c.offset} rotation-y={c.rotY} scale={[1, 1, c.mirror ? -1 : 1]}>
+            {c.id === "dena" ? <DenaCar /> : <Car405 />}
+          </group>
+        ))}
         <MarkerProjector />
 
-        <ContactShadows position={[0, 0.002, 0]} scale={10} blur={2.2} opacity={0.85} far={1.6} resolution={512} frames={1} color="#000000" />
+        <ContactShadows position={[0, 0.002, 0]} scale={13} blur={2.2} opacity={0.85} far={1.6} resolution={512} frames={1} color="#000000" />
         <Grid
           position={[0, 0, 0]}
           args={[30, 30]}
@@ -64,14 +70,61 @@ export default function Scene({ active, reducedMotion }: { active: boolean; redu
 }
 
 /* ───────────────────────── دوربین ───────────────────────── */
+const OVERVIEW_TARGET = new THREE.Vector3(0, 0.6, 0);
+const UP = new THREE.Vector3(0, 1, 0);
+
+/**
+ * نمای کلی: دوربین طوری عقب می‌رود که هر دو خودروی رو‌به‌روی هم در نوار میانی کادر جا شوند
+ * (بالای کادر متن معرفی و پایین آن دکمه‌ها است). روی موبایل دوربین کمی بالاتر است.
+ */
+function overviewView(width: number, height: number, fov: number) {
+  const desktop = width >= 1024;
+  const dir = (desktop ? new THREE.Vector3(1, 0.4, 1) : new THREE.Vector3(1, 0.55, 1)).normalize();
+  // نوار عمودی آزاد بین متن بالا و دکمه‌های پایین
+  const band = desktop ? { h: 0.29, center: 0.61 } : { h: 0.32, center: 0.56 };
+  const forward = dir.clone().negate();
+  const right = new THREE.Vector3().crossVectors(forward, UP).normalize();
+  const camUp = new THREE.Vector3().crossVectors(right, forward).normalize();
+  const tanV = Math.tan(THREE.MathUtils.degToRad(fov / 2));
+  const tanH = tanV * (width / height);
+  let dist = 0;
+  const p = new THREE.Vector3();
+  for (const c of HERO_CARS) {
+    for (let i = 0; i < 8; i++) {
+      p.fromArray(
+        toWorld(c, [
+          i & 1 ? c.box.max[0] : c.box.min[0],
+          i & 2 ? c.box.max[1] : c.box.min[1],
+          i & 4 ? c.box.max[2] : c.box.min[2],
+        ]),
+      ).sub(OVERVIEW_TARGET);
+      const depth = p.dot(dir);
+      dist = Math.max(dist, Math.abs(p.dot(right)) / (tanH * (desktop ? 0.84 : 0.68)) + depth, Math.abs(p.dot(camUp)) / (tanV * band.h) + depth);
+    }
+  }
+  dist *= 1.04;
+  const position = OVERVIEW_TARGET.clone().addScaledVector(dir, dist);
+  return {
+    view: { position: position.toArray(), target: OVERVIEW_TARGET.toArray() } as View,
+    // جابه‌جایی عمودی کادر تا خودروها در نوار میانی بنشینند
+    fy: -(band.center - 0.5) * 2 * dist * tanV,
+    azimuth: Math.atan2(dir.x, dir.z),
+    dist,
+  };
+}
+
 function CameraRig({ reducedMotion }: { reducedMotion: boolean }) {
   const controls = useRef<CameraControlsImpl>(null);
+  const car = useHero((s) => s.car);
   const zoneId = useHero((s) => s.zone);
   const subId = useHero((s) => s.sub);
   const size = useThree((s) => s.size);
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const gl = useThree((s) => s.gl);
   const lastInteract = useRef(0);
   const intro = useRef(true);
+  const baseAzimuth = useRef(0);
+  const sway = useRef(0);
 
   // تنظیم کنترل‌ها: بدون زوم با اسکرول (اسکرول صفحه آزاد بماند)، بدون pan
   useEffect(() => {
@@ -100,34 +153,54 @@ function CameraRig({ reducedMotion }: { reducedMotion: boolean }) {
     if (!c) return;
     const zone = zoneById(zoneId);
     const sub = subZoneById(zone, subId);
-    const view = sub?.camera ?? zone?.camera ?? OVERVIEW;
+    const item = sub ?? zone;
+    const desktop = size.width >= 1024;
+    let view: View;
+    let fx = 0;
+    let fy: number;
+    if (item) {
+      view = place(car, item).camera;
+      const [px, py, pz] = view.position;
+      const [tx, ty, tz] = view.target;
+      // روی موبایل عمودی میدان دید افقی تنگ است؛ دوربین عقب‌تر می‌رود
+      const k = desktop ? 1 : 1.5;
+      view = { target: view.target, position: [tx + (px - tx) * k, ty + (py - ty) * k, tz + (pz - tz) * k] };
+      const dist = Math.hypot(px - tx, py - ty, pz - tz) * k;
+      // جابه‌جایی کادر برای جا دادن پنل محصولات: دسکتاپ پنل سمت راست، موبایل پنل پایین
+      // (قطعه در مرکز نیمه‌ی بالای صفحه می‌نشیند)
+      fx = desktop ? dist * 0.2 : 0;
+      fy = desktop ? 0 : dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.5;
+      c.minDistance = 0.8;
+      c.maxDistance = 6;
+    } else {
+      const o = overviewView(size.width, size.height, camera.fov);
+      view = o.view;
+      fy = o.fy;
+      baseAzimuth.current = o.azimuth;
+      c.minDistance = o.dist * 0.7;
+      c.maxDistance = o.dist * 1.3;
+    }
     const [px, py, pz] = view.position;
     const [tx, ty, tz] = view.target;
-    const dist = Math.hypot(px - tx, py - ty, pz - tz);
-    const desktop = size.width >= 1024;
-    // جابه‌جایی کادر برای جا دادن متن/پنل (RTL: پنل سمت راست است)
-    const fx = desktop ? dist * (zone ? 0.2 : 0.16) : 0;
-    const fy = desktop ? 0 : zone ? -dist * 0.2 : dist * 0.05;
-
     const animate = !(intro.current && reducedMotion);
     if (intro.current) {
       intro.current = false;
-      c.setLookAt(px * 1.7, py * 1.9, pz * 1.7, tx, ty, tz, false);
+      c.setLookAt(tx + (px - tx) * 1.6, py * 1.8, tz + (pz - tz) * 1.6, tx, ty, tz, false);
     }
     c.setLookAt(px, py, pz, tx, ty, tz, animate);
     c.setFocalOffset(fx, fy, 0, animate);
     lastInteract.current = performance.now();
+  }, [car, zoneId, subId, size.width, size.height, camera, reducedMotion]);
 
-    c.minDistance = zone ? 0.8 : 4.5;
-    c.maxDistance = zone ? 6 : 11;
-  }, [zoneId, subId, size.width, reducedMotion]);
-
-  // چرخش آرام خودکار در نمای کلی
+  // نوسان آرام دوربین در نمای کلی (دو خودرو جای خود را حفظ می‌کنند)
   useFrame((_, dt) => {
     const c = controls.current;
     if (!c || reducedMotion || zoneId) return;
     if (performance.now() - lastInteract.current < 3500) return;
-    c.azimuthAngle += dt * 0.12;
+    sway.current += dt;
+    c.normalizeRotations();
+    const target = baseAzimuth.current + Math.sin(sway.current * 0.3) * 0.12;
+    c.azimuthAngle = damp(c.azimuthAngle, target, 0.8, dt);
   });
 
   return (

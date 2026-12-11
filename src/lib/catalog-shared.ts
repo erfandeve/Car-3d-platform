@@ -13,6 +13,8 @@ export type ProductQuery = {
   category?: string;
   brands?: string[];
   car?: string;
+  /** خودروساز: قطعات سازگار با هر یک از خودروهای آن */
+  maker?: string;
   min?: number;
   max?: number;
   inStock?: boolean;

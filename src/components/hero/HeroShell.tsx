@@ -10,7 +10,7 @@ import { PartArt } from "@/components/product/PartArt";
 import { AddToCartButton } from "@/components/product/CartButtons";
 import { cn, faNum, toman } from "@/lib/utils";
 import { useHero } from "./heroStore";
-import { PAINTS, ZONES, subZoneById, zoneById } from "./zones";
+import { HERO_CARS, PAINTS, ZONES, carById, subZoneById, zoneById } from "./zones";
 import { CarPoster } from "./CarPoster";
 import { MarkerLayer } from "./Markers";
 
@@ -57,14 +57,14 @@ export function HeroShell({
   products,
 }: {
   intro: React.ReactNode;
-  products: Record<string, ProductSummary[]>;
+  products: Record<string, Record<string, ProductSummary[]>>;
 }) {
   const section = useRef<HTMLElement>(null);
   const [inView, setInView] = useState(true);
   const [mountScene, setMountScene] = useState(false);
   const webgl = useWebGL();
   const reducedMotion = useReducedMotion();
-  const { zone: zoneId, sub: subId, ready, back, select } = useHero();
+  const { car, zone: zoneId, sub: subId, ready, back, select, setCar } = useHero();
   const zone = zoneById(zoneId);
 
   // بارگذاری صحنه‌ی سه‌بعدی پس از رندر اولیه (LCP سریع با متن و پوستر)
@@ -105,11 +105,11 @@ export function HeroShell({
         {/* پوستر تا زمان آماده شدن صحنه */}
         <div
           className={cn(
-            "pointer-events-none absolute inset-0 grid place-items-end pb-[18%] transition-opacity duration-700 lg:place-items-center lg:pb-0 lg:pe-[38%]",
+            "pointer-events-none absolute inset-0 grid place-items-end justify-center pb-[22%] transition-opacity duration-700 lg:pb-[12%]",
             ready && webgl ? "opacity-0" : "opacity-100",
           )}
         >
-          <CarPoster className="w-[82%] max-w-[640px] text-white/10" />
+          <CarPoster className="w-[82vw] max-w-[560px] text-white/10" />
         </div>
 
         {webgl && mountScene && (
@@ -126,14 +126,14 @@ export function HeroShell({
             zone ? "translate-y-[-12px] opacity-0" : "opacity-100",
           )}
         >
-          <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8 lg:pt-16">
-            <div className="pointer-events-auto max-w-md">{intro}</div>
+          <div className="mx-auto max-w-7xl px-4 pt-7 text-center sm:px-6 lg:px-8 lg:pt-10">
+            <div className="pointer-events-auto mx-auto max-w-2xl">{intro}</div>
           </div>
         </div>
 
         {/* راهنما */}
         {!zone && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-28 hidden justify-center md:flex">
+          <div className="pointer-events-none absolute inset-x-0 bottom-[8.5rem] hidden justify-center md:flex">
             <p className="flex items-center gap-4 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs text-white/70 backdrop-blur">
               <span className="flex items-center gap-1.5"><MousePointerClick className="size-4 text-brand-400" aria-hidden />روی هر قسمت خودرو بزنید</span>
               <span className="h-3 w-px bg-white/20" aria-hidden />
@@ -169,12 +169,32 @@ export function HeroShell({
           )}
         >
           <div className="mx-auto max-w-7xl px-4 pb-6 sm:px-6 lg:px-8">
+            <div className="mb-3 flex justify-center">
+              <div role="radiogroup" aria-label="انتخاب خودرو" className="inline-flex rounded-2xl border border-white/10 bg-white/[.06] p-1 backdrop-blur">
+                {HERO_CARS.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={car === c.id}
+                    aria-label={`${c.name} (${c.maker})`}
+                    onClick={() => setCar(c.id)}
+                    className={cn(
+                      "h-9 rounded-xl px-5 text-sm font-bold transition",
+                      car === c.id ? "bg-brand-500 text-white shadow-lg shadow-brand-500/25" : "text-white/70 hover:text-white",
+                    )}
+                  >
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+            </div>
             <ul className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0 md:justify-center">
               {ZONES.map((z) => (
                 <li key={z.id} className="shrink-0">
                   <button
                     type="button"
-                    onClick={() => select(z.id)}
+                    onClick={() => select(z.id, null, car)}
                     className="flex h-11 items-center gap-2 rounded-2xl border border-white/10 bg-white/[.06] px-4 text-sm font-semibold text-white/90 backdrop-blur transition hover:border-brand-500/60 hover:bg-brand-500/15"
                   >
                     <span className="size-1.5 rounded-full bg-brand-500" aria-hidden />
@@ -191,12 +211,12 @@ export function HeroShell({
 }
 
 function PaintPicker({ hidden }: { hidden: boolean }) {
-  const paint = useHero((s) => s.paint);
+  const paint = useHero((s) => s.paints[s.car]);
   const setPaint = useHero((s) => s.setPaint);
   return (
     <div
       className={cn(
-        "absolute bottom-24 end-4 z-10 hidden flex-col items-center gap-2 rounded-full border border-white/10 bg-white/5 p-2 backdrop-blur transition lg:flex lg:end-8",
+        "absolute bottom-32 end-4 z-10 hidden flex-col items-center gap-2 rounded-full border border-white/10 bg-white/5 p-2 backdrop-blur transition lg:flex lg:end-8",
         hidden && "pointer-events-none opacity-0",
       )}
       role="radiogroup"
@@ -222,13 +242,14 @@ function PaintPicker({ hidden }: { hidden: boolean }) {
   );
 }
 
-function ZonePanel({ products }: { products: Record<string, ProductSummary[]> }) {
-  const { zone: zoneId, sub: subId, select } = useHero();
+function ZonePanel({ products }: { products: Record<string, Record<string, ProductSummary[]>> }) {
+  const { car, zone: zoneId, sub: subId, select } = useHero();
+  const carInfo = carById(car);
   const zone = zoneById(zoneId);
   const sub = subZoneById(zone, subId);
   const open = !!zone;
   const category = sub?.category ?? zone?.category;
-  const list = category ? products[category] ?? [] : [];
+  const list = category ? products[car]?.[category] ?? [] : [];
   const cat = category ? categoryBySlug(category) : undefined;
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -255,6 +276,8 @@ function ZonePanel({ products }: { products: Record<string, ProductSummary[]> })
                 <li>
                   <button type="button" onClick={() => select(null)} className="hover:text-ink-900">نمای کامل</button>
                 </li>
+                <ChevronLeft className="size-3" aria-hidden />
+                <li className="font-semibold text-brand-600">{carInfo.name}</li>
                 <ChevronLeft className="size-3" aria-hidden />
                 <li>
                   {sub ? (
@@ -315,16 +338,22 @@ function ZonePanel({ products }: { products: Record<string, ProductSummary[]> })
                 <AddToCartButton product={p} compact disabled={p.stock <= 0} />
               </li>
             ))}
-            {list.length === 0 && <li className="py-10 text-center text-sm text-ink-500">به‌زودی محصولات این بخش اضافه می‌شود.</li>}
+            {list.length === 0 && (
+              <li className="py-10 text-center text-sm leading-7 text-ink-500">
+                فعلاً قطعه‌ی سازگار با {carInfo.name} در این بخش موجود نیست.
+                <br />
+                برای استعلام با ما تماس بگیرید.
+              </li>
+            )}
           </ul>
 
           {cat && (
             <div className="border-t border-ink-100 p-4">
               <Link
-                href={`/category/${cat.slug}`}
+                href={`/category/${cat.slug}?car=${car}`}
                 className="flex h-12 items-center justify-between rounded-xl bg-ink-50 px-4 text-sm font-bold text-ink-800 transition hover:bg-ink-900 hover:text-white"
               >
-                همه‌ی محصولات {cat.name}
+                همه‌ی {cat.name} {carInfo.name}
                 <span className="flex items-center gap-1 text-xs font-medium opacity-70">
                   {faNum(list.length)}+ کالا <ArrowLeft className="size-4" aria-hidden />
                 </span>

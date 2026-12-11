@@ -92,7 +92,9 @@ export function CheckoutForm() {
     }
     clear();
     push("سفارش شما ثبت شد");
-    router.push(res.data.redirect);
+    // درگاه بانکی آدرس خارجی است → ناوبری کامل
+    if (/^https?:\/\//.test(res.data.redirect)) window.location.assign(res.data.redirect);
+    else router.push(res.data.redirect);
   };
 
   const e = errors.address;

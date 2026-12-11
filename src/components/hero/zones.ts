@@ -12,7 +12,7 @@ export type SubZone = {
   title: string;
   category: CategorySlug;
   marker: Vec3;
-  camera: { position: Vec3; target: Vec3 };
+  camera: View;
 };
 
 export type Zone = SubZone & {
@@ -23,7 +23,7 @@ export type Zone = SubZone & {
   children?: SubZone[];
 };
 
-export const OVERVIEW = { position: [5.4, 2.3, 5.6] as Vec3, target: [0, 0.55, 0] as Vec3 };
+export type View = { position: Vec3; target: Vec3 };
 
 export const ZONES: Zone[] = [
   {
@@ -104,3 +104,72 @@ export const PAINTS = [
   { name: "آبی نفتی", value: "#173a5e" },
   { name: "نقره‌ای", value: "#8d939b" },
 ];
+
+/* ───────────────────────── خودروهای هیرو ───────────────────────── */
+export type CarId = "peugeot-405" | "dena";
+
+export type HeroCar = {
+  id: CarId;
+  name: string;
+  maker: string;
+  /** جای خودرو در صحنه */
+  offset: Vec3;
+  /** چرخش حول محور عمودی (رادیان) و قرینه شدن در جهت z؛ دو خودرو رو به روی هم هستند */
+  rotY: number;
+  mirror: boolean;
+  paint: string;
+  /** جعبه‌ی محدوده در مختصات محلی خودرو (برای کادربندی دوربین) */
+  box: { min: Vec3; max: Vec3 };
+};
+
+export const HERO_CARS: HeroCar[] = [
+  { id: "peugeot-405", name: "پژو ۴۰۵", maker: "ایران‌خودرو", offset: [-2.05, 0, 2.05], rotY: 0.44, mirror: false, paint: PAINTS[0].value, box: { min: [-2.2, 0, -0.87], max: [2.15, 1.45, 0.87] } },
+  // دنا قرینه‌ی ۴۰۵ قرار می‌گیرد تا دماغه‌ها رو به هم باشند (DenaCar خودش قرینه‌سازی را برای پلاک خنثی می‌کند)
+  { id: "dena", name: "دنا", maker: "ایران‌خودرو", offset: [2.05, 0, -2.05], rotY: -Math.PI / 2 - 0.44, mirror: true, paint: PAINTS[1].value, box: { min: [-2.3, 0, -0.96], max: [2.28, 1.56, 0.96] } },
+];
+export const carById = (id: CarId) => HERO_CARS.find((c) => c.id === id)!;
+
+/**
+ * مختصات بخش‌ها برای پژو ۴۰۵ نوشته شده‌اند؛ دنا تقریباً هم‌اندازه است و فقط چند نقطه اصلاح می‌شوند.
+ */
+const OVERRIDES: Partial<Record<CarId, Record<string, { marker?: Vec3; normal?: Vec3; camera?: View }>>> = {
+  dena: {
+    lights: { marker: [2.14, 0.72, 0.62] },
+  },
+};
+
+/** تبدیل نقطه (یا بردار) از مختصات محلی خودرو به صحنه */
+export function toWorld(car: HeroCar, p: Vec3, vector = false): Vec3 {
+  const x = p[0];
+  const z = car.mirror ? -p[2] : p[2];
+  const c = Math.cos(car.rotY);
+  const s = Math.sin(car.rotY);
+  const w: Vec3 = [x * c + z * s, p[1], -x * s + z * c];
+  return vector ? w : [w[0] + car.offset[0], w[1] + car.offset[1], w[2] + car.offset[2]];
+}
+
+export type Placed = { marker: Vec3; normal?: Vec3; camera: View };
+const placedCache = new Map<string, Placed>();
+
+/** موقعیت نشانگر و دوربین یک بخش، در مختصات صحنه */
+export function place(car: CarId, item: SubZone & { normal?: Vec3 }): Placed {
+  const key = `${car}:${item.id}`;
+  const hit = placedCache.get(key);
+  if (hit) return hit;
+  let { marker, camera, normal } = item as Placed;
+  const o = OVERRIDES[car]?.[item.id];
+  if (o) {
+    marker = o.marker ?? marker;
+    normal = o.normal ?? normal;
+    camera = o.camera ?? camera;
+  }
+  const rig = carById(car);
+  const w = (p: Vec3) => toWorld(rig, p);
+  const out = {
+    marker: w(marker),
+    normal: normal && toWorld(rig, normal, true),
+    camera: { position: w(camera.position), target: w(camera.target) },
+  };
+  placedCache.set(key, out);
+  return out;
+}

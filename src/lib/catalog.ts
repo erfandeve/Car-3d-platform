@@ -1,13 +1,48 @@
 import "server-only";
-import { PRODUCTS } from "./data/products";
-import { CATEGORIES } from "./data/catalog-meta";
+import { cacheTag } from "next/cache";
+import { db } from "./server/db";
+import type { Product as ProductRow } from "@/generated/prisma/client";
+import { CATEGORIES, MAKERS, carsOfMaker } from "./data/catalog-meta";
 import { toSummary, type CategorySlug, type Product, type ProductSummary } from "./data/types";
 
 /**
- * لایه‌ی دسترسی به داده‌ی کاتالوگ.
- * امروز از داده‌ی محلی می‌خواند؛ برای اتصال به بک‌اند کافی است بدنه‌ی این توابع با fetch
- * به API جایگزین شود. خروجی‌ها با 'use cache' کش و در صفحات استاتیک پیش‌رندر می‌شوند.
+ * لایه‌ی دسترسی به داده‌ی کاتالوگ (PostgreSQL از طریق Prisma).
+ * خروجی‌ها با 'use cache' و تگ «products» کش می‌شوند؛ هر تغییر در پنل مدیریت
+ * با updateTag("products") کش را فوراً باطل می‌کند.
  */
+export const PRODUCTS_TAG = "products";
+
+export function toProduct(r: ProductRow): Product {
+  return {
+    id: r.id,
+    slug: r.slug,
+    name: r.name,
+    brand: r.brand,
+    category: r.category as CategorySlug,
+    price: r.price,
+    compareAt: r.compareAt ?? undefined,
+    stock: r.stock,
+    rating: r.rating,
+    reviews: r.reviews,
+    partNumber: r.partNumber,
+    cars: r.cars,
+    origin: r.origin,
+    warranty: r.warranty,
+    art: r.art as Product["art"],
+    specs: (r.specs as [string, string][]) ?? [],
+    description: r.description,
+    tags: r.tags as Product["tags"],
+    createdAt: r.createdAt.toISOString(),
+  };
+}
+
+/** همه‌ی محصولات فعال؛ کاتالوگ کوچک است و فیلترها روی همین فهرست کش‌شده اعمال می‌شوند. */
+async function loadProducts(): Promise<Product[]> {
+  "use cache";
+  cacheTag(PRODUCTS_TAG);
+  const rows = await db.product.findMany({ where: { active: true }, orderBy: { id: "asc" } });
+  return rows.map(toProduct);
+}
 
 import type { ProductQuery } from "./catalog-shared";
 export { SORTS, type ProductQuery, type SortKey } from "./catalog-shared";
@@ -17,11 +52,17 @@ const normalize = (s: string) =>
 
 export async function getProducts(query: ProductQuery) {
   "use cache";
+  cacheTag(PRODUCTS_TAG);
+  const PRODUCTS = await loadProducts();
   const perPage = query.perPage ?? 12;
   let list = PRODUCTS.slice();
 
   if (query.category) list = list.filter((p) => p.category === query.category);
   if (query.car) list = list.filter((p) => p.cars.includes(query.car!));
+  if (query.maker) {
+    const cars = new Set(carsOfMaker(query.maker).map((c) => c.slug));
+    list = list.filter((p) => p.cars.some((c) => cars.has(c)));
+  }
   if (query.q) {
     const terms = normalize(query.q).split(/\s+/).filter(Boolean);
     list = list.filter((p) => {
@@ -59,16 +100,22 @@ export async function getProducts(query: ProductQuery) {
 
 export async function getProduct(slug: string): Promise<Product | undefined> {
   "use cache";
+  cacheTag(PRODUCTS_TAG);
+  const PRODUCTS = await loadProducts();
   return PRODUCTS.find((p) => p.slug === slug);
 }
 
 export async function getAllProductSlugs() {
   "use cache";
+  cacheTag(PRODUCTS_TAG);
+  const PRODUCTS = await loadProducts();
   return PRODUCTS.map((p) => ({ slug: p.slug, updated: p.createdAt }));
 }
 
 export async function getRelated(product: Product, limit = 8): Promise<ProductSummary[]> {
   "use cache";
+  cacheTag(PRODUCTS_TAG);
+  const PRODUCTS = await loadProducts();
   const same = PRODUCTS.filter((p) => p.id !== product.id && p.category === product.category);
   const compatible = PRODUCTS.filter(
     (p) => p.id !== product.id && p.category !== product.category && p.cars.some((c) => product.cars.includes(c)),
@@ -78,6 +125,8 @@ export async function getRelated(product: Product, limit = 8): Promise<ProductSu
 
 export async function getCollection(kind: "bestseller" | "new" | "discount", limit = 10) {
   "use cache";
+  cacheTag(PRODUCTS_TAG);
+  const PRODUCTS = await loadProducts();
   let list: Product[];
   if (kind === "discount") {
     list = PRODUCTS.filter((p) => p.compareAt).sort(
@@ -89,26 +138,59 @@ export async function getCollection(kind: "bestseller" | "new" | "discount", lim
   return list.slice(0, limit).map(toSummary);
 }
 
-/** محصولات هر دسته برای پنل قطعات هیروی سه‌بعدی */
-export async function getProductsByCategories(slugs: CategorySlug[], perCategory = 6) {
+/** منوی اصلی: برای هر خودروساز، خودروها (با تعداد قطعه) و پرفروش‌ترین قطعات */
+export async function getMakerMenu(perMaker = 6) {
   "use cache";
-  const out: Record<string, ProductSummary[]> = {};
-  for (const slug of slugs) {
-    out[slug] = PRODUCTS.filter((p) => p.category === slug)
-      .sort((a, b) => b.reviews - a.reviews)
-      .slice(0, perCategory)
-      .map(toSummary);
+  cacheTag(PRODUCTS_TAG);
+  const PRODUCTS = await loadProducts();
+  return MAKERS.map((m) => {
+    const cars = carsOfMaker(m.slug);
+    const slugs = new Set(cars.map((c) => c.slug));
+    const list = PRODUCTS.filter((p) => p.cars.some((c) => slugs.has(c)));
+    return {
+      slug: m.slug,
+      name: m.name,
+      latin: m.latin,
+      total: list.length,
+      cars: cars.map((c) => ({ slug: c.slug, name: c.name, count: PRODUCTS.filter((p) => p.cars.includes(c.slug)).length })),
+      products: list
+        .sort((a, b) => b.reviews * b.rating - a.reviews * a.rating)
+        .slice(0, perMaker)
+        .map(toSummary),
+    };
+  });
+}
+export type MakerMenuData = Awaited<ReturnType<typeof getMakerMenu>>;
+
+/** محصولات هیرو: برای هر خودرو و هر دسته، پرفروش‌ترین قطعات سازگار با همان خودرو */
+export async function getHeroProducts(slugs: CategorySlug[], cars: string[], perCategory = 6) {
+  "use cache";
+  cacheTag(PRODUCTS_TAG);
+  const PRODUCTS = await loadProducts();
+  const out: Record<string, Record<string, ProductSummary[]>> = {};
+  for (const car of cars) {
+    out[car] = {};
+    for (const slug of slugs) {
+      out[car][slug] = PRODUCTS.filter((p) => p.category === slug && p.cars.includes(car))
+        .sort((a, b) => b.reviews - a.reviews)
+        .slice(0, perCategory)
+        .map(toSummary);
+    }
   }
   return out;
 }
 
 export async function getCategoryCounts() {
   "use cache";
+  cacheTag(PRODUCTS_TAG);
+  const PRODUCTS = await loadProducts();
   return Object.fromEntries(CATEGORIES.map((c) => [c.slug, PRODUCTS.filter((p) => p.category === c.slug).length]));
 }
 
 export async function getBrands() {
   "use cache";
+  cacheTag(PRODUCTS_TAG);
+  const PRODUCTS = await loadProducts();
   return [...new Set(PRODUCTS.map((p) => p.brand))].sort();
 }
 
@@ -116,7 +198,4 @@ function categoryName(slug: string) {
   return CATEGORIES.find((c) => c.slug === slug)?.name ?? "";
 }
 
-/** فقط سمت سرور: دسترسی مستقیم برای محاسبه‌ی قیمت نهایی سفارش (هرگز به قیمت کلاینت اعتماد نکنید) */
-export function findProductById(id: string) {
-  return PRODUCTS.find((p) => p.id === id);
-}
+

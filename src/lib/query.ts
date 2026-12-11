@@ -1,4 +1,4 @@
-import { CARS, CATEGORIES } from "./data/catalog-meta";
+import { CARS, CATEGORIES, MAKERS } from "./data/catalog-meta";
 import { SORTS, type ProductQuery, type SortKey } from "./catalog-shared";
 import { toEnDigits } from "./utils";
 
@@ -17,6 +17,7 @@ export function parseQuery(sp: SP, fixed?: Partial<ProductQuery>): ProductQuery 
   const q = first(sp.q)?.trim().slice(0, 80) || undefined;
   const category = first(sp.category);
   const car = first(sp.car);
+  const maker = first(sp.maker);
   const sort = first(sp.sort);
   const brandsRaw = sp.brand;
   const brands = (Array.isArray(brandsRaw) ? brandsRaw : brandsRaw ? [brandsRaw] : [])
@@ -27,6 +28,7 @@ export function parseQuery(sp: SP, fixed?: Partial<ProductQuery>): ProductQuery 
     q,
     category: CATEGORIES.some((c) => c.slug === category) ? category : undefined,
     car: CARS.some((c) => c.slug === car) ? car : undefined,
+    maker: MAKERS.some((m) => m.slug === maker) ? maker : undefined,
     brands: brands.length ? brands : undefined,
     min: toInt(first(sp.min), 0, 1_000_000_000),
     max: toInt(first(sp.max), 0, 1_000_000_000),
@@ -44,6 +46,7 @@ export function hrefWith(base: string, q: ProductQuery, patch: Partial<Record<st
     q: q.q,
     category: base.startsWith("/category/") ? undefined : q.category,
     car: q.car,
+    maker: q.maker,
     brand: q.brands,
     min: q.min?.toString(),
     max: q.max?.toString(),

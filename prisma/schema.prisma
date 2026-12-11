@@ -1,0 +1,118 @@
+// Datenbankschema für Moradi (PostgreSQL)
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum OrderStatus {
+  AWAITING_PAYMENT
+  PAID
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  ONLINE
+  COD
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  phone     String   @unique
+  hash      String
+  role      Role     @default(USER)
+  createdAt DateTime @default(now())
+  orders    Order[]
+}
+
+model Product {
+  id         String   @id
+  slug       String   @unique
+  name       String
+  brand      String
+  category   String
+  price      Int
+  compareAt  Int?
+  stock      Int      @default(0)
+  rating     Float    @default(0)
+  reviews    Int      @default(0)
+  partNumber String
+  cars       String[]
+  origin     String
+  warranty   String
+  art        String
+  specs      Json     @default("[]")
+  description String
+  tags       String[]
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([category])
+}
+
+model Order {
+  id           String        @id
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items        OrderItem[]
+  subtotal     Int
+  discount     Int
+  shippingCost Int
+  total        Int
+  coupon       String?
+  note         String?
+  shipping     String
+  payment      PaymentMethod
+  address      Json
+  status       OrderStatus
+  authority    String?       @unique
+  refId        String?
+  paidAt       DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status])
+}
+
+model OrderItem {
+  id        Int    @id @default(autoincrement())
+  orderId   String
+  order     Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  slug      String
+  name      String
+  price     Int
+  qty       Int
+}
+
+model Otp {
+  phone     String   @id
+  codeHash  String
+  expiresAt DateTime
+  tries     Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model ContactMessage {
+  id        Int      @id @default(autoincrement())
+  name      String
+  phone     String
+  subject   String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}

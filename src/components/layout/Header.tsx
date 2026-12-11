@@ -1,11 +1,12 @@
 import Link from "next/link";
 import Form from "next/form";
-import { ChevronDown, Phone, Search, Truck } from "lucide-react";
+import { Phone, Search, Truck } from "lucide-react";
 import { CATEGORIES } from "@/lib/data/catalog-meta";
-import { PartArt } from "@/components/product/PartArt";
+import { getMakerMenu } from "@/lib/catalog";
 import { Container } from "@/components/ui/Container";
 import { SITE } from "@/lib/utils";
 import { Logo } from "./Logo";
+import { MakerMenu } from "./MakerMenu";
 import { AccountButton, CartButton, MobileMenu, WishlistLink } from "./HeaderClient";
 
 const NAV = [
@@ -15,7 +16,8 @@ const NAV = [
   { href: "/contact", label: "تماس با ما" },
 ];
 
-export function Header() {
+export async function Header() {
+  const makers = await getMakerMenu();
   return (
     <header className="sticky top-0 z-40 border-b border-ink-100 bg-white/90 backdrop-blur-xl">
       <div className="hidden bg-ink-900 text-xs text-white/80 md:block">
@@ -56,31 +58,9 @@ export function Header() {
       </Container>
 
       <Container className="hidden h-12 items-center gap-1 text-sm md:flex">
-        <div className="group relative">
-          <button
-            type="button"
-            className="flex h-12 items-center gap-1.5 rounded-lg px-3 font-bold text-ink-900 hover:text-brand-600"
-            aria-haspopup="true"
-          >
-            دسته‌بندی قطعات
-            <ChevronDown className="size-4 transition group-hover:rotate-180 group-focus-within:rotate-180" aria-hidden />
-          </button>
-          <div className="invisible absolute start-0 top-full w-[720px] translate-y-2 rounded-2xl border border-ink-100 bg-white p-3 opacity-0 shadow-2xl transition duration-200 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
-            <ul className="grid grid-cols-3 gap-1">
-              {CATEGORIES.map((c) => (
-                <li key={c.slug}>
-                  <Link href={`/category/${c.slug}`} className="flex items-center gap-3 rounded-xl p-2.5 hover:bg-ink-50">
-                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-ink-50 p-1.5">
-                      <PartArt art={c.art} title={c.name} />
-                    </span>
-                    <span className="font-semibold text-ink-800">{c.name}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-        <span className="mx-2 h-5 w-px bg-ink-200" aria-hidden />
+        {makers.map((m) => (
+          <MakerMenu key={m.slug} maker={m} />
+        ))}
         {NAV.map((n) => (
           <Link key={n.href} href={n.href} className="rounded-lg px-3 py-2 text-ink-600 hover:text-ink-900">
             {n.label}

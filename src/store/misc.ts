@@ -32,7 +32,7 @@ export const useGarage = create<GarageState>()(
 
 /** کاربر واردشده (فقط اطلاعات نمایشی؛ توکن در کوکی httpOnly است و به JS دسترسی ندارد) */
 type AuthState = {
-  user: { name: string; phone: string } | null;
+  user: { name: string; phone: string; admin?: boolean } | null;
   loaded: boolean;
   setUser: (u: AuthState["user"]) => void;
   refresh: () => Promise<void>;

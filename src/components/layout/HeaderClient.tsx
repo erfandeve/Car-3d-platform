@@ -46,12 +46,19 @@ export function AccountButton() {
   const loaded = useAuth((s) => s.loaded);
   if (user) {
     return (
-      <Link href="/account" aria-label={`حساب کاربری ${user.name}`} className="hidden h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-ink-800 hover:bg-ink-50 sm:flex">
-        <span className="grid size-7 place-items-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">
-          {user.name.slice(0, 1)}
-        </span>
-        <span className="max-w-24 truncate">{user.name}</span>
-      </Link>
+      <>
+        {user.admin && (
+          <Link href="/admin" className="hidden h-11 items-center rounded-xl bg-ink-900 px-3 text-sm font-bold text-white hover:bg-ink-800 sm:flex">
+            پنل مدیریت
+          </Link>
+        )}
+        <Link href="/account" aria-label={`حساب کاربری ${user.name}`} className="hidden h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-ink-800 hover:bg-ink-50 sm:flex">
+          <span className="grid size-7 place-items-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">
+            {user.name.slice(0, 1)}
+          </span>
+          <span className="max-w-24 truncate">{user.name}</span>
+        </Link>
+      </>
     );
   }
   return (

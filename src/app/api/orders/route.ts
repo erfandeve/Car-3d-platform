@@ -1,17 +1,21 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { checkoutSchema } from "@/lib/validation";
 import { guard, jsonError, readJson } from "@/lib/server/security";
 import { getSession } from "@/lib/server/session";
-import { findProductById } from "@/lib/catalog";
+import { PRODUCTS_TAG } from "@/lib/catalog";
 import { computeTotals } from "@/lib/pricing";
-import { orders } from "@/lib/server/mock-db";
+import { orders, StockError, users } from "@/lib/server/store";
+import { gatewayEnabled, mockGatewayAllowed, requestPayment } from "@/lib/server/zarinpal";
+import { SITE } from "@/lib/utils";
 
 export async function POST(req: NextRequest) {
   const blocked = guard(req, "orders", 10);
   if (blocked) return blocked;
   const session = await getSession();
-  if (!session) return jsonError("برای ثبت سفارش وارد حساب کاربری شوید.", 401);
+  const user = session && (await users.byId(session.sub));
+  if (!user) return jsonError("برای ثبت سفارش وارد حساب کاربری شوید.", 401);
 
   let body: unknown;
   try { body = await readJson(req, 32_000); } catch { return jsonError("درخواست نامعتبر است.", 400); }
@@ -20,32 +24,47 @@ export async function POST(req: NextRequest) {
     return jsonError("اطلاعات سفارش نامعتبر است.", 422, { issues: parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })) });
   }
   const input = parsed.data;
-
-  // قیمت و موجودی فقط از منبع سرور خوانده می‌شود؛ مقادیر ارسالی کلاینت نادیده گرفته می‌شوند.
-  const items = [];
-  for (const { id, qty } of input.items) {
-    const p = findProductById(id);
-    if (!p) return jsonError("یکی از کالاهای سبد دیگر موجود نیست.", 409);
-    if (p.stock < qty) return jsonError(`موجودی «${p.name}» کافی نیست.`, 409);
-    items.push({ id: p.id, slug: p.slug, name: p.name, price: p.price, qty });
+  if (input.payment === "online" && !gatewayEnabled() && !mockGatewayAllowed()) {
+    return jsonError("پرداخت آنلاین موقتاً در دسترس نیست؛ لطفاً «پرداخت در محل» را انتخاب کنید.", 503);
   }
-  const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
-  const totals = computeTotals(subtotal, input.shipping, input.coupon);
-  if (input.coupon && totals.couponError) return jsonError(totals.couponError, 422);
 
-  const order = orders.create({
-    userId: session.sub,
-    items,
-    subtotal,
-    discount: totals.discount,
-    shippingCost: totals.shippingCost,
-    total: totals.total,
-    shipping: input.shipping,
-    payment: input.payment,
-    address: input.address as Record<string, string>,
-    status: input.payment === "online" ? "awaiting_payment" : "processing",
+  // قیمت و موجودی فقط از پایگاه‌داده خوانده می‌شود؛ مقادیر ارسالی کلاینت نادیده گرفته می‌شوند.
+  let order;
+  try {
+    order = await orders.create({
+      userId: user.id,
+      items: input.items.map(({ id, qty }) => ({ productId: id, qty })),
+      shipping: input.shipping,
+      payment: input.payment === "online" ? "ONLINE" : "COD",
+      address: input.address as Record<string, string>,
+      coupon: input.coupon,
+      note: input.note,
+      totals: (subtotal) => {
+        const t = computeTotals(subtotal, input.shipping, input.coupon);
+        return { ...t, error: input.coupon ? t.couponError : undefined };
+      },
+    });
+  } catch (e) {
+    if (e instanceof StockError) return jsonError(e.message, 409);
+    throw e;
+  }
+  revalidateTag(PRODUCTS_TAG, "max"); // موجودی تغییر کرده است
+
+  if (input.payment === "cod") {
+    return NextResponse.json({ ok: true, orderId: order.id, total: order.total, redirect: `/checkout/result?order=${order.id}&status=success` }, { status: 201 });
+  }
+  if (!gatewayEnabled()) {
+    return NextResponse.json({ ok: true, orderId: order.id, total: order.total, redirect: `/checkout/pay/${order.id}` }, { status: 201 });
+  }
+  const pay = await requestPayment({
+    amount: order.total,
+    orderId: order.id,
+    callbackUrl: `${SITE.url}/api/payment/callback?order=${order.id}`,
+    mobile: user.phone,
   });
-
-  const redirect = input.payment === "online" ? `/checkout/pay/${order.id}` : `/checkout/result?order=${order.id}&status=success`;
-  return NextResponse.json({ ok: true, orderId: order.id, total: order.total, redirect }, { status: 201 });
+  if (!pay) {
+    return NextResponse.json({ ok: true, orderId: order.id, total: order.total, redirect: `/checkout/result?order=${order.id}&status=failed` }, { status: 201 });
+  }
+  await orders.setAuthority(order.id, pay.authority);
+  return NextResponse.json({ ok: true, orderId: order.id, total: order.total, redirect: pay.url }, { status: 201 });
 }

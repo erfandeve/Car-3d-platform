@@ -5,7 +5,8 @@ import { cookies } from "next/headers";
 export const SESSION_COOKIE = "mrd_session";
 const MAX_AGE = 60 * 60 * 24 * 7; // ۷ روز
 
-export type Session = { sub: string; name: string; phone: string };
+/** role ist nur ein Hinweis für den Proxy; maßgeblich ist die Rolle in der Datenbank. */
+export type Session = { sub: string; name: string; phone: string; role?: "USER" | "ADMIN" };
 
 function secretKey() {
   const secret = process.env.SESSION_SECRET;
@@ -19,7 +20,7 @@ function secretKey() {
 }
 
 export async function signSession(s: Session) {
-  return new SignJWT({ name: s.name, phone: s.phone })
+  return new SignJWT({ name: s.name, phone: s.phone, role: s.role ?? "USER" })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(s.sub)
     .setIssuedAt()
@@ -32,7 +33,7 @@ export async function verifySession(token: string | undefined): Promise<Session 
   try {
     const { payload } = await jwtVerify(token, secretKey(), { algorithms: ["HS256"] });
     if (!payload.sub) return null;
-    return { sub: payload.sub, name: String(payload.name ?? ""), phone: String(payload.phone ?? "") };
+    return { sub: payload.sub, name: String(payload.name ?? ""), phone: String(payload.phone ?? ""), role: payload.role === "ADMIN" ? "ADMIN" : "USER" };
   } catch {
     return null;
   }

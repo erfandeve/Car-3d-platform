@@ -27,6 +27,18 @@ export const CARS: Car[] = [
   { slug: "l90", name: "رنو ال۹۰", maker: "پارس‌خودرو" },
 ];
 
+/** خودروسازها برای منوی اصلی و فیلتر «maker» */
+export const MAKERS = [
+  { slug: "ikco", name: "ایران‌خودرو", latin: "IKCO" },
+  { slug: "saipa", name: "سایپا", latin: "SAIPA" },
+] as const;
+export type MakerSlug = (typeof MAKERS)[number]["slug"];
+export const makerBySlug = (slug: string) => MAKERS.find((m) => m.slug === slug);
+export const carsOfMaker = (slug: string) => {
+  const maker = makerBySlug(slug);
+  return maker ? CARS.filter((c) => c.maker === maker.name) : [];
+};
+
 export const PROVINCES = [
   "تهران", "البرز", "اصفهان", "فارس", "خراسان رضوی", "آذربایجان شرقی", "آذربایجان غربی", "اردبیل",
   "ایلام", "بوشهر", "چهارمحال و بختیاری", "خراسان جنوبی", "خراسان شمالی", "خوزستان", "زنجان",

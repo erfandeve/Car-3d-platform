@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, PackageSearch, SlidersHorizontal, X } from "
 import { getProducts } from "@/lib/catalog";
 import { SORTS, type ProductQuery } from "@/lib/catalog-shared";
 import { hrefWith } from "@/lib/query";
-import { CARS, CATEGORIES, carBySlug, categoryBySlug } from "@/lib/data/catalog-meta";
+import { CARS, CATEGORIES, carBySlug, categoryBySlug, makerBySlug } from "@/lib/data/catalog-meta";
 import { ProductCard } from "@/components/product/ProductCard";
 import { cn, faNum, toman } from "@/lib/utils";
 import { AutoSubmitForm, SortSelect } from "./FilterForm";
@@ -11,9 +11,11 @@ import { AutoSubmitForm, SortSelect } from "./FilterForm";
 export async function ProductListing({ query, base, lockCategory }: { query: ProductQuery; base: string; lockCategory?: boolean }) {
   const { items, total, page, pages, brandFacet } = await getProducts(query);
   const car = query.car ? carBySlug(query.car) : undefined;
+  const maker = query.maker ? makerBySlug(query.maker) : undefined;
 
   const chips: { label: string; href: string }[] = [];
   if (query.q) chips.push({ label: `«${query.q}»`, href: hrefWith(base, query, { q: undefined, page: undefined }) });
+  if (maker) chips.push({ label: maker.name, href: hrefWith(base, query, { maker: undefined, page: undefined }) });
   if (car) chips.push({ label: car.name, href: hrefWith(base, query, { car: undefined, page: undefined }) });
   if (!lockCategory && query.category) chips.push({ label: categoryBySlug(query.category)!.name, href: hrefWith(base, query, { category: undefined, page: undefined }) });
   query.brands?.forEach((b) =>
@@ -27,6 +29,7 @@ export async function ProductListing({ query, base, lockCategory }: { query: Pro
     <AutoSubmitForm action={base} className="space-y-6">
       {query.q && <input type="hidden" name="q" value={query.q} />}
       {query.sort && <input type="hidden" name="sort" value={query.sort} />}
+      {query.maker && <input type="hidden" name="maker" value={query.maker} />}
       <fieldset>
         <legend className="mb-2 text-sm font-bold text-ink-900">خودروی شما</legend>
         <select name="car" defaultValue={query.car ?? ""} aria-label="خودرو" className="h-11 w-full rounded-xl border border-ink-200 bg-white px-3 text-sm focus:border-brand-500 focus:outline-none">
@@ -87,7 +90,7 @@ export async function ProductListing({ query, base, lockCategory }: { query: Pro
         </details>
 
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-ink-500"><b className="text-ink-900">{faNum(total)}</b> کالا{car && <> سازگار با <b className="text-ink-900">{car.name}</b></>}</p>
+          <p className="text-sm text-ink-500"><b className="text-ink-900">{faNum(total)}</b> کالا{car ? <> سازگار با <b className="text-ink-900">{car.name}</b></> : maker && <> برای خودروهای <b className="text-ink-900">{maker.name}</b></>}</p>
           <SortSelect base={base} current={query.sort ?? "popular"} options={SORTS} hrefs={Object.fromEntries(Object.keys(SORTS).map((k) => [k, hrefWith(base, query, { sort: k === "popular" ? undefined : k, page: undefined })]))} />
         </div>
 

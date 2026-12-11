@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Package, ShieldCheck, Wallet } from "lucide-react";
 import { getSession } from "@/lib/server/session";
-import { orders } from "@/lib/server/mock-db";
+import { orders } from "@/lib/server/store";
 import { faNum, toman } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "حساب کاربری", robots: { index: false } };
@@ -20,8 +20,8 @@ export default function AccountPage() {
 async function Dashboard() {
   const s = await getSession();
   if (!s) redirect("/login?next=/account");
-  const list = orders.forUser(s.sub);
-  const spent = list.filter((o) => o.status !== "cancelled" && o.status !== "awaiting_payment").reduce((n, o) => n + o.total, 0);
+  const list = await orders.forUser(s.sub);
+  const spent = list.filter((o) => o.status !== "CANCELLED" && o.status !== "AWAITING_PAYMENT").reduce((n, o) => n + o.total, 0);
 
   return (
     <div className="space-y-6">
@@ -45,7 +45,7 @@ async function Dashboard() {
       <section id="security" className="rounded-[var(--radius-card)] bg-white p-6">
         <h2 className="mb-2 font-extrabold">امنیت حساب</h2>
         <p className="text-sm leading-7 text-ink-500">
-          نشست شما در کوکی امن (httpOnly) نگهداری می‌شود و برای جاوااسکریپت صفحه قابل خواندن نیست. تغییر رمز عبور پس از اتصال بک‌اند فعال می‌شود.
+          نشست شما در کوکی امن (httpOnly) نگهداری می‌شود و برای جاوااسکریپت صفحه قابل خواندن نیست. رمز عبور با الگوریتم scrypt هش می‌شود و هیچ‌جا به‌صورت متن ساده ذخیره نمی‌شود.
         </p>
       </section>
       <Link href="/account/orders" className="inline-block text-sm font-bold text-brand-600">مشاهده‌ی همه‌ی سفارش‌ها ←</Link>
