@@ -7,7 +7,7 @@ import type { Product } from "./types";
  */
 const ALL_IKCO = ["peugeot-206", "peugeot-207", "peugeot-405", "pars", "samand", "dena"];
 const TU5 = ["peugeot-206", "peugeot-207", "pars", "dena"];
-const SAIPA = ["pride", "tiba", "quick"];
+const SAIPA = ["pride", "saipa-111", "tiba", "quick"];
 
 type Seed = Omit<Product, "id" | "tags" | "createdAt" | "reviews" | "rating"> &
   Partial<Pick<Product, "tags" | "createdAt" | "reviews" | "rating">>;

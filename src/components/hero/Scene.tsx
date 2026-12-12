@@ -4,9 +4,8 @@
 import * as THREE from "three";
 import { Suspense, useEffect, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { CameraControls, CameraControlsImpl, ContactShadows, Environment, Grid, Lightformer } from "@react-three/drei";
-import { Car405 } from "./Car405";
-import { DenaCar } from "./DenaCar";
+import { CameraControls, CameraControlsImpl, ContactShadows, Environment, Grid, Lightformer, useGLTF } from "@react-three/drei";
+import { GlbCar } from "./GlbCar";
 import { useHero } from "./heroStore";
 import { HERO_CARS, place, subZoneById, toWorld, zoneById, type View } from "./zones";
 import { markerRegistry } from "./Markers";
@@ -44,7 +43,7 @@ export default function Scene({ active, reducedMotion }: { active: boolean; redu
 
         {HERO_CARS.map((c) => (
           <group key={c.id} position={c.offset} rotation-y={c.rotY} scale={[1, 1, c.mirror ? -1 : 1]}>
-            {c.id === "dena" ? <DenaCar /> : <Car405 />}
+            <GlbCar car={c} />
           </group>
         ))}
         <MarkerProjector />
@@ -243,3 +242,5 @@ function MarkerProjector() {
   });
   return null;
 }
+
+HERO_CARS.forEach((c) => useGLTF.preload(c.model.url, false, true));

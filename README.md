@@ -1,7 +1,7 @@
 # Car 3D Platform – Online-Shop für Autoersatzteile
 
 Online-Shop für den Autoteilehändler „لوازم یدکی مرادی“ (Persisch, RTL) mit einem interaktiven 3D-Hero:
-Ein Peugeot 405 (links) und ein IKCO Dena (rechts) stehen sich gegenüber. Klickt man auf einen Bereich
+Ein IKCO Dena (links, für Iran Khodro) und ein Saipa 111 (rechts, für Saipa) stehen sich gegenüber. Klickt man auf einen Bereich
 (Motorhaube, Rad, Scheinwerfer, Scheibe, Auspuff), fährt die Kamera heran, die Haube öffnet sich bzw. das Rad wird
 herausgezogen, und es werden nur die Teile angezeigt, die zum gewählten Fahrzeug passen.
 
@@ -101,21 +101,15 @@ Das Rate-Limiting ist prozesslokal; bei mehreren App-Instanzen sollte es auf Red
 - `src/app/api/` – Auth, Bestellungen, Zahlungs-Callback, Kontakt
 - `src/app/admin/` – Admin-Bereich mit Server Actions
 
-## 3D-Modell
+## 3D-Modelle
 
 - Bereiche, Kamerapositionen und Produktkategorien des Heros: `src/components/hero/zones.ts`
-- Das Dena-Modell (`public/models/dena.glb`, 0,4 MB) wird mit `scripts/prepare-dena.mjs` aus der Draco-Datei
-  erzeugt: in das Koordinatensystem des 405 gedreht, in Haube, Räder und Karosserie aufgeteilt und mit meshopt komprimiert:
+  (Fahrzeuge in `HERO_CARS`, inkl. Modelldatei und Skalierung der Bereiche)
+- Beide Fahrzeuge rendert `src/components/hero/GlbCar.tsx`; die Modelle (`public/models/dena.glb`, 0,4 MB,
+  und `public/models/saipa-111.glb`, 0,3 MB) werden mit `scripts/prepare-model.mjs` aus den Draco-Dateien erzeugt:
+  in das Koordinatensystem des Heros gedreht, in Haube, Räder und Karosserie aufgeteilt und mit meshopt komprimiert:
 
   ```bash
-  node scripts/prepare-dena.mjs pfad/zu/dena.glb public/models/dena.glb
+  node scripts/prepare-model.mjs pfad/zu/dena.glb public/models/dena.glb
+  node scripts/prepare-model.mjs pfad/zu/saipa111.glb public/models/saipa-111.glb
   ```
-- Das 405-Modell wurde mit `scripts/optimize-car.mjs` von 115 MB auf 1,2 MB reduziert und in
-  Haube, Räder und Karosserie aufgeteilt:
-
-  ```bash
-  node scripts/optimize-car.mjs pfad/zum/peugeot_405.glb public/models/peugeot-405.glb
-  ```
-
-„Peugeot 405 GLX 1987“ von [Mpgs Studios](https://sketchfab.com/3d-models/peugeot-405-glx-1987-3cecab982cd14218b5447f69cb0603fb),
-lizenziert unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

@@ -22,6 +22,7 @@ export const CARS: Car[] = [
   { slug: "samand", name: "سمند", maker: "ایران‌خودرو" },
   { slug: "dena", name: "دنا", maker: "ایران‌خودرو" },
   { slug: "pride", name: "پراید", maker: "سایپا" },
+  { slug: "saipa-111", name: "سایپا ۱۱۱", maker: "سایپا" },
   { slug: "tiba", name: "تیبا", maker: "سایپا" },
   { slug: "quick", name: "کوییک", maker: "سایپا" },
   { slug: "l90", name: "رنو ال۹۰", maker: "پارس‌خودرو" },

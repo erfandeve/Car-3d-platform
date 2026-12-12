@@ -106,12 +106,23 @@ export const PAINTS = [
 ];
 
 /* ───────────────────────── خودروهای هیرو ───────────────────────── */
-export type CarId = "peugeot-405" | "dena";
+
+export type CarId = "dena" | "saipa-111";
 
 export type HeroCar = {
+  /** همان slug خودرو در کاتالوگ؛ محصولات پنل با آن فیلتر می‌شوند */
   id: CarId;
   name: string;
   maker: string;
+  model: {
+    url: string;
+    /** موادی که با شیشه‌ی تیره‌ی هیرو جایگزین می‌شوند */
+    glass: string[];
+    /** موادی که در بخش «چراغ‌ها» روشن می‌شوند */
+    lamps: string[];
+  };
+  /** مقیاس مختصات بخش‌ها و موتورخانه نسبت به خودروی مرجع ۴٫۳ متری */
+  scale: Vec3;
   /** جای خودرو در صحنه */
   offset: Vec3;
   /** چرخش حول محور عمودی (رادیان) و قرینه شدن در جهت z؛ دو خودرو رو به روی هم هستند */
@@ -123,15 +134,35 @@ export type HeroCar = {
 };
 
 export const HERO_CARS: HeroCar[] = [
-  { id: "peugeot-405", name: "پژو ۴۰۵", maker: "ایران‌خودرو", offset: [-2.05, 0, 2.05], rotY: 0.44, mirror: false, paint: PAINTS[0].value, box: { min: [-2.2, 0, -0.87], max: [2.15, 1.45, 0.87] } },
-  // دنا قرینه‌ی ۴۰۵ قرار می‌گیرد تا دماغه‌ها رو به هم باشند (DenaCar خودش قرینه‌سازی را برای پلاک خنثی می‌کند)
-  { id: "dena", name: "دنا", maker: "ایران‌خودرو", offset: [2.05, 0, -2.05], rotY: -Math.PI / 2 - 0.44, mirror: true, paint: PAINTS[1].value, box: { min: [-2.3, 0, -0.96], max: [2.28, 1.56, 0.96] } },
+  {
+    id: "dena",
+    name: "دنا",
+    maker: "ایران‌خودرو",
+    model: { url: "/models/dena.glb", glass: ["Glass.001"], lamps: ["Car light emitter cold", "Material.001", "Material.011"] },
+    scale: [1, 1, 1],
+    offset: [-2.05, 0, 2.05],
+    rotY: 0.44,
+    mirror: false,
+    paint: PAINTS[0].value,
+    box: { min: [-2.3, 0, -0.96], max: [2.28, 1.56, 0.96] },
+  },
+  {
+    id: "saipa-111",
+    name: "سایپا ۱۱۱",
+    maker: "سایپا",
+    model: { url: "/models/saipa-111.glb", glass: ["glass"], lamps: ["lightinside"] },
+    scale: [0.86, 0.97, 0.92],
+    offset: [2.05, 0, -2.05],
+    rotY: -Math.PI / 2 - 0.44,
+    mirror: true,
+    paint: PAINTS[1].value,
+    box: { min: [-1.81, 0, -0.89], max: [1.88, 1.45, 0.89] },
+  },
 ];
+
 export const carById = (id: CarId) => HERO_CARS.find((c) => c.id === id)!;
 
-/**
- * مختصات بخش‌ها برای پژو ۴۰۵ نوشته شده‌اند؛ دنا تقریباً هم‌اندازه است و فقط چند نقطه اصلاح می‌شوند.
- */
+/** اصلاح دستی چند نقطه برای هر خودرو (مختصات نهایی، بدون مقیاس) */
 const OVERRIDES: Partial<Record<CarId, Record<string, { marker?: Vec3; normal?: Vec3; camera?: View }>>> = {
   dena: {
     lights: { marker: [2.14, 0.72, 0.62] },
@@ -156,14 +187,20 @@ export function place(car: CarId, item: SubZone & { normal?: Vec3 }): Placed {
   const key = `${car}:${item.id}`;
   const hit = placedCache.get(key);
   if (hit) return hit;
-  let { marker, camera, normal } = item as Placed;
+  const rig = carById(car);
+  const k = rig.scale;
+  const sc = (p: Vec3): Vec3 => [p[0] * k[0], p[1] * k[1], p[2] * k[2]];
+  // نقطه‌ی هدف دوربین مقیاس می‌شود ولی زاویه و فاصله‌ی دوربین ثابت می‌ماند
+  const target = sc(item.camera.target);
+  let camera: View = { target, position: [0, 1, 2].map((i) => target[i] + item.camera.position[i] - item.camera.target[i]) as Vec3 };
+  let marker = sc(item.marker);
+  let normal = item.normal;
   const o = OVERRIDES[car]?.[item.id];
   if (o) {
     marker = o.marker ?? marker;
     normal = o.normal ?? normal;
     camera = o.camera ?? camera;
   }
-  const rig = carById(car);
   const w = (p: Vec3) => toWorld(rig, p);
   const out = {
     marker: w(marker),

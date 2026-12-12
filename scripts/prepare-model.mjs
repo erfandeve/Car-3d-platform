@@ -1,12 +1,15 @@
 /**
- * Bereitet das Dena-Modell für den Hero vor:
+ * Bereitet ein Fahrzeugmodell (Dena, Saipa 111 …) für den Hero vor:
  *  - dekodiert Draco, dreht das Modell in das Koordinatensystem des 405 (+x = Front, +z = Fahrerseite)
  *  - backt alle Knoten-Transformationen in die Geometrie
  *  - gruppiert in body / hood / wheel_fl|fr|rl|rr; der einfache Motorraum des Modells entfällt
  *    (der Hero nutzt seinen eigenen, interaktiven Motorraum)
  *  - quantisiert und komprimiert mit EXT_meshopt_compression (kein Draco-Decoder im Browser nötig)
  *
- *  node scripts/prepare-dena.mjs <eingabe.glb> [public/models/dena.glb]
+ * Erwartet: Karosserie (+z = Front), Knoten „Hood“, Räder unter „Tire…“-Knoten oder als rim…, tire…, cover…,
+ * optional „EngineBay“.
+ *
+ *  node scripts/prepare-model.mjs <eingabe.glb> <public/models/name.glb>
  */
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
@@ -14,8 +17,8 @@ import { join, prune, quantize, reorder, transformMesh, weld, dedup } from "@glt
 import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
 import draco3d from "draco3dgltf";
 
-const [input, output = "public/models/dena.glb"] = process.argv.slice(2);
-if (!input) throw new Error("Eingabedatei fehlt");
+const [input, output] = process.argv.slice(2);
+if (!input || !output) throw new Error("Aufruf: node scripts/prepare-model.mjs <eingabe.glb> <ausgabe.glb>");
 await MeshoptEncoder.ready;
 await MeshoptDecoder.ready;
 
@@ -43,7 +46,10 @@ const isBay = (n) => {
   return false;
 };
 const isHood = (n) => n.getName() === "Hood";
-const isWheel = (n) => /^(rim|Tire)/.test(n.getName());
+const isWheel = (n) => {
+  for (let p = n; p; p = p.getParentNode()) if (/^(rim|tire|cover)/i.test(p.getName())) return true;
+  return false;
+};
 
 const groups = { body: [], hood: [], wheel_fl: [], wheel_fr: [], wheel_rl: [], wheel_rr: [] };
 const used = new Set();
@@ -67,7 +73,7 @@ for (const node of root.listNodes()) {
 
 for (const n of scene.listChildren()) scene.removeChild(n);
 for (const node of root.listNodes()) node.dispose();
-const car = doc.createNode("dena");
+const car = doc.createNode("car");
 scene.addChild(car);
 for (const [name, meshes] of Object.entries(groups)) {
   const g = doc.createNode(name);

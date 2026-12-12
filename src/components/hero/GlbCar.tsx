@@ -7,14 +7,15 @@ import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import { useCarZone, useHero } from "./heroStore";
 import { EngineBay, Hot, WheelRig, damp, useHotFn, useInteract, useKit, usePaint } from "./parts";
+import type { HeroCar } from "./zones";
 
 /**
- * مدل سه‌بعدی پژو ۴۰۵ (public/models/peugeot-405.glb).
- * فایل خام با scripts/optimize-car.mjs سبک‌سازی و به بخش‌های hood / wheel_* / body تقسیم شده است.
- * مدل: «Peugeot 405 GLX 1987» از Mpgs Studios — مجوز CC-BY-4.0.
+ * خودروی سه‌بعدی از فایل GLB (دنا، سایپا ۱۱۱).
+ * فایل‌ها با scripts/prepare-model.mjs به دستگاه مختصات هیرو (+x جلو) چرخانده و به بخش‌های
+ * body / hood / wheel_* تقسیم شده‌اند. مختصات بخش‌ها (zones.ts) برای خودرویی ۴٫۳ متری نوشته شده؛
+ * car.scale آن‌ها را برای خودروهای کوچک‌تر مقیاس می‌کند.
  */
-export const CAR_URL = "/models/peugeot-405.glb";
-const CAR = "peugeot-405" as const;
+type Part = { meshes: THREE.Mesh[]; box: THREE.Box3 };
 
 const WHEELS = {
   wheel_fl: { side: 1 as const, front: true },
@@ -22,14 +23,13 @@ const WHEELS = {
   wheel_rl: { side: 1 as const, front: false },
   wheel_rr: { side: -1 as const, front: false },
 };
+const PAINT = "Car paint;";
 
-export type Part = { meshes: THREE.Mesh[]; box: THREE.Box3 };
-
-function usePreparedCar(paint: THREE.Material) {
-  const { scene } = useGLTF(CAR_URL, false, true);
+function usePreparedCar(car: HeroCar, paint: THREE.Material) {
+  const { scene } = useGLTF(car.model.url, false, true);
   const prepared = useMemo(() => {
-    // کوانتیزه‌سازی مقیاس/جابجایی را روی گره‌ها نگه می‌دارد؛ ماتریس جهانی هر مش لازم است
     scene.updateMatrixWorld(true);
+    const glass = new THREE.MeshPhysicalMaterial({ name: "HeroGlass", color: "#0c1016", metalness: 0.2, roughness: 0.05, transparent: true, opacity: 0.55, depthWrite: false, envMapIntensity: 1.4 });
     const parts: Record<string, Part> = {};
     const lamps: THREE.MeshStandardMaterial[] = [];
     const seen = new Set<THREE.Material>();
@@ -38,18 +38,13 @@ function usePreparedCar(paint: THREE.Material) {
       scene.getObjectByName(name)?.traverse((o) => {
         if (!(o as THREE.Mesh).isMesh) return;
         const mesh = o as THREE.Mesh;
-        const mat = mesh.material as THREE.MeshPhysicalMaterial;
-        if (!seen.has(mat)) {
+        const mat = mesh.material as THREE.MeshStandardMaterial;
+        if (car.model.glass.includes(mat.name)) mesh.material = glass;
+        else if (!seen.has(mat)) {
           seen.add(mat);
-          // transmission پرهزینه است؛ شیشه‌ها با شفافیت ساده رندر می‌شوند
-          if (mat.transmission > 0) {
-            mat.transmission = 0;
-            mat.transparent = true;
-            mat.opacity = Math.min(mat.opacity, 0.55);
-          }
           if (mat.transparent) mat.depthWrite = false;
           mat.envMapIntensity = 1.2;
-          if (["Material.001", "Material.005", "WhiteGlass"].includes(mat.name)) lamps.push(mat);
+          if (car.model.lamps.includes(mat.name)) lamps.push(mat);
         }
         meshes.push(mesh);
       });
@@ -61,17 +56,16 @@ function usePreparedCar(paint: THREE.Material) {
       parts[name] = { meshes, box };
     }
     lamps.forEach((l) => {
-      l.emissive = new THREE.Color("#fff4dc");
+      l.emissive = new THREE.Color("#f2f6ff");
       l.emissiveIntensity = 0;
     });
     return { parts, lamps };
-  }, [scene]);
-  const materialFor = (mesh: THREE.Mesh) =>
-    (mesh.material as THREE.Material).name === "Car_Paint" ? paint : (mesh.material as THREE.Material);
+  }, [scene, car]);
+  const materialFor = (mesh: THREE.Mesh) => ((mesh.material as THREE.Material).name === PAINT ? paint : (mesh.material as THREE.Material));
   return { ...prepared, materialFor };
 }
 
-export function PartMeshes({ part, materialFor, outline }: { part: Part; materialFor: (m: THREE.Mesh) => THREE.Material; outline?: boolean }) {
+function PartMeshes({ part, materialFor, outline }: { part: Part; materialFor: (m: THREE.Mesh) => THREE.Material; outline?: boolean }) {
   return part.meshes.map((mesh) => (
     <mesh key={mesh.uuid} geometry={mesh.geometry} material={materialFor(mesh)} matrix={mesh.matrixWorld} matrixAutoUpdate={false}>
       {outline && <Hot on />}
@@ -79,22 +73,30 @@ export function PartMeshes({ part, materialFor, outline }: { part: Part; materia
   ));
 }
 
-export function Car405() {
-  const zone = useCarZone(CAR);
+export function GlbCar({ car }: { car: HeroCar }) {
+  const id = car.id;
+  const zone = useCarZone(id);
   const setReady = useHero((s) => s.setReady);
   const kit = useKit();
-  const paint = usePaint(CAR, { metalness: 0.6, roughness: 0.3, clearcoatRoughness: 0.04 });
-  const it = useInteract(CAR);
-  const hot = useHotFn(CAR);
-  const { parts, lamps, materialFor } = usePreparedCar(paint);
+  const paint = usePaint(id, { metalness: 0.7, roughness: 0.28, clearcoatRoughness: 0.03 });
+  const it = useInteract(id);
+  const hot = useHotFn(id);
+  const { parts, lamps, materialFor } = usePreparedCar(car, paint);
 
   useEffect(() => setReady(), [setReady]);
 
-  // لولای کاپوت: لبه‌ی عقب و بالای کاپوت (نزدیک شیشه جلو)
+  /**
+   * گروه بیرونی صحنه خودروی سمت راست را در جهت z قرینه می‌کند تا رو به خودروی دیگر باشد. اینجا قرینه‌سازی
+   * خنثی می‌شود تا پلاک و آرم برعکس نشوند؛ چون بدنه متقارن است، سمت دیده‌شده سمت ‎-z‎ مدل می‌شود.
+   */
+  const unmirror: [number, number, number] = [1, 1, car.mirror ? -1 : 1];
+  const exploded = car.mirror ? "wheel_fr" : "wheel_fl";
+
   const hinge = useMemo(() => {
     const b = parts.hood.box;
-    return new THREE.Vector3(b.min.x, b.max.y - 0.01, 0);
+    return new THREE.Vector3(b.min.x, b.max.y - 0.02, 0);
   }, [parts]);
+  const front = useMemo(() => parts.body.box.max.x, [parts]);
 
   const beamTargets = useMemo(
     () =>
@@ -115,30 +117,32 @@ export function Car405() {
   useFrame((_, dt) => {
     if (hood.current) hood.current.rotation.z = damp(hood.current.rotation.z, engineOpen ? 0.95 : 0, 4, dt);
     if (bayLight.current) bayLight.current.intensity = damp(bayLight.current.intensity, engineOpen ? 6 : 0, 4, dt);
-    for (const l of lamps) l.emissiveIntensity = damp(l.emissiveIntensity, lightsOn ? 3.5 : 0.15, 5, dt);
+    for (const l of lamps) l.emissiveIntensity = damp(l.emissiveIntensity, lightsOn ? 12 : 0.1, 5, dt);
     beams.current?.children.forEach((c) => {
       const l = c as THREE.SpotLight;
       if (l.isSpotLight) l.intensity = damp(l.intensity, lightsOn ? 40 : 0, 5, dt);
     });
   });
 
-  /** مدل یکپارچه است؛ بخش کلیک‌شده از روی نقطه‌ی برخورد تعیین می‌شود */
+  /** بخش کلیک‌شده از روی نقطه‌ی برخورد روی بدنه (در مختصات مرجعِ مقیاس‌نشده) */
+  const [sx, sy] = car.scale;
   const zoneAt = (p: THREE.Vector3, mat: THREE.Material): string | null => {
-    if (p.x > 1.9 && p.y > 0.5 && p.y < 0.85) return "lights";
-    if (mat.name === "Glass" && p.x > 0.15) return "glass";
-    if (p.x < -1.85 && p.y < 0.5) return "exhaust";
-    if (p.x > 0.95 && p.y > 0.75) return "engine";
+    const x = p.x / sx;
+    const y = p.y / sy;
+    if (x > 1.8 && y > 0.5 && y < 0.85) return "lights";
+    if (mat.name === "HeroGlass" && x > 0.4 && y > 0.95) return "glass";
+    if (x < -2.0 && y < 0.55) return "exhaust";
+    if (x > 0.95 && y > 0.75) return "engine";
     return null;
   };
   const local = new THREE.Vector3();
   const hit = (e: ThreeEvent<PointerEvent | MouseEvent>) => {
-    // نقطه‌ی برخورد به مختصات محلی خودرو برگردانده می‌شود
     e.eventObject.parent!.worldToLocal(local.copy(e.point));
     return zoneAt(local, (e.object as THREE.Mesh).material as THREE.Material);
   };
 
   return (
-    <group>
+    <group scale={unmirror}>
       <group
         onClick={(e) => {
           const z = hit(e);
@@ -148,8 +152,8 @@ export function Car405() {
         onPointerMove={(e) => {
           e.stopPropagation();
           const z = hit(e);
-          const id = z ? `${CAR}:${z}` : null;
-          if (useHero.getState().hovered !== id) useHero.getState().hover(id);
+          const hid = z ? `${id}:${z}` : null;
+          if (useHero.getState().hovered !== hid) useHero.getState().hover(hid);
           document.body.style.cursor = "pointer";
         }}
         onPointerOut={it.out}
@@ -157,7 +161,6 @@ export function Car405() {
         <PartMeshes part={parts.body} materialFor={materialFor} />
       </group>
 
-      {/* کاپوت (حول لولا باز می‌شود) */}
       <group position={hinge.toArray()}>
         <group ref={hood}>
           <group position={hinge.clone().negate().toArray()} onClick={it.click("engine")} onPointerOver={it.over("engine")} onPointerOut={it.out}>
@@ -166,31 +169,24 @@ export function Car405() {
         </group>
       </group>
 
-      <EngineBay m={kit} it={it} active={engineOpen} hot={hot} />
-      <pointLight ref={bayLight} position={[1.5, 1.3, 0]} intensity={0} distance={2.2} color="#fff2e0" />
+      <group scale={car.scale}>
+        <EngineBay m={kit} it={it} active={engineOpen} hot={hot} />
+      </group>
+      <pointLight ref={bayLight} position={[hinge.x + 0.55, 1.3, 0]} intensity={0} distance={2.2} color="#fff2e0" />
 
       <group ref={beams}>
         {beamTargets.map((t, i) => (
           <primitive key={`t${i}`} object={t} />
         ))}
         {beamTargets.map((t, i) => (
-          <spotLight key={i} position={[2.2, 0.66, (i ? -1 : 1) * 0.6]} target={t} angle={0.35} penumbra={0.6} distance={8} intensity={0} color="#e8f1ff" />
+          <spotLight key={i} position={[front, 0.65, (i ? -1 : 1) * 0.55]} target={t} angle={0.35} penumbra={0.6} distance={8} intensity={0} color="#e8f1ff" />
         ))}
       </group>
 
       {(Object.keys(WHEELS) as (keyof typeof WHEELS)[]).map((k) => {
         const c = parts[k].box.getCenter(new THREE.Vector3());
         return (
-          <WheelRig
-            key={k}
-            center={[c.x, c.y, c.z]}
-            {...WHEELS[k]}
-            explode={zone === "wheel" && k === "wheel_fl"}
-            zone={zone}
-            m={kit}
-            it={it}
-            hot={hot}
-          >
+          <WheelRig key={k} center={[c.x, c.y, c.z]} {...WHEELS[k]} explode={zone === "wheel" && k === exploded} zone={zone} m={kit} it={it} hot={hot}>
             {(outline) => (
               <group position={[-c.x, -c.y, -c.z]}>
                 <PartMeshes part={parts[k]} materialFor={materialFor} outline={outline} />
@@ -202,5 +198,3 @@ export function Car405() {
     </group>
   );
 }
-
-useGLTF.preload(CAR_URL, false, true);

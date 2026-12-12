@@ -53,28 +53,6 @@ export function Footer() {
       <div className="border-t border-white/10">
         <Container className="flex flex-col items-center justify-between gap-2 py-5 text-xs text-white/50 sm:flex-row">
           <p>© {SITE.name}. تمامی حقوق محفوظ است.</p>
-          <p>
-            مدل سه‌بعدی پژو ۴۰۵:{" "}
-            <a
-              href="https://sketchfab.com/3d-models/peugeot-405-glx-1987-3cecab982cd14218b5447f69cb0603fb"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline-offset-2 hover:text-white hover:underline"
-            >
-              Mpgs Studios
-            </a>{" "}
-            (
-            <a
-              href="https://creativecommons.org/licenses/by/4.0/"
-              target="_blank"
-              rel="noopener noreferrer license"
-              className="underline-offset-2 hover:text-white hover:underline"
-              dir="ltr"
-            >
-              CC BY 4.0
-            </a>
-            )
-          </p>
           <p>پرداخت امن · ضمانت اصالت کالا · ۷ روز ضمانت بازگشت</p>
         </Container>
       </div>

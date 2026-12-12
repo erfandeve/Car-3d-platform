@@ -177,14 +177,14 @@ export function HeroShell({
                     type="button"
                     role="radio"
                     aria-checked={car === c.id}
-                    aria-label={`${c.name} (${c.maker})`}
+                    aria-label={`${c.maker} (${c.name})`}
                     onClick={() => setCar(c.id)}
                     className={cn(
                       "h-9 rounded-xl px-5 text-sm font-bold transition",
                       car === c.id ? "bg-brand-500 text-white shadow-lg shadow-brand-500/25" : "text-white/70 hover:text-white",
                     )}
                   >
-                    {c.name}
+                    {c.maker}
                   </button>
                 ))}
               </div>

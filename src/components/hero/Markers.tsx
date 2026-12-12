@@ -88,8 +88,8 @@ function CarTag({ id, name, maker, active, pos, delay }: { id: CarId; name: stri
         )}
         style={{ animationDelay: `${delay}ms` }}
       >
-        <span className="block text-xs font-black text-white sm:text-sm">{name}</span>
-        <span className="block text-[10px] font-medium text-white/55">{maker}</span>
+        <span className="block text-xs font-black text-white sm:text-sm">{maker}</span>
+        <span className="block text-[10px] font-medium text-white/55">{name}</span>
       </button>
     </div>
   );
