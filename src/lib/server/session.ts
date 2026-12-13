@@ -43,7 +43,8 @@ export async function createSessionCookie(s: Session, remember = true) {
   const token = await signSession(s);
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    // Secure, sobald die Seite unter https läuft; vor der Domain (Betrieb per IP über http) sonst kein Login möglich
+    secure: process.env.NODE_ENV === "production" && (process.env.NEXT_PUBLIC_SITE_URL ?? "https://").startsWith("https://"),
     sameSite: "lax",
     path: "/",
     ...(remember ? { maxAge: MAX_AGE } : {}),
