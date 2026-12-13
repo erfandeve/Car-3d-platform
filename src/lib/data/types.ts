@@ -63,6 +63,8 @@ export type Product = {
   specs: [string, string][];
   description: string;
   tags: ProductTag[];
+  /** IDs hochgeladener Fotos; leer = gezeichnetes Symbol (art) */
+  images?: string[];
   createdAt: string;
 };
 
@@ -70,9 +72,9 @@ export type Product = {
 export type ProductSummary = Pick<
   Product,
   "id" | "slug" | "name" | "brand" | "category" | "price" | "compareAt" | "stock" | "rating" | "reviews" | "art" | "tags"
->;
+> & { image?: string };
 
 export function toSummary(p: Product): ProductSummary {
   const { id, slug, name, brand, category, price, compareAt, stock, rating, reviews, art, tags } = p;
-  return { id, slug, name, brand, category, price, compareAt, stock, rating, reviews, art, tags };
+  return { id, slug, name, brand, category, price, compareAt, stock, rating, reviews, art, tags, image: p.images?.[0] };
 }

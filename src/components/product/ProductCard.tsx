@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ProductSummary } from "@/lib/data/types";
 import { categoryBySlug } from "@/lib/data/catalog-meta";
 import { cn, faNum } from "@/lib/utils";
-import { PartArt } from "./PartArt";
+import { ProductThumb } from "./ProductThumb";
 import { Price } from "./Price";
 import { Rating } from "./Rating";
 import { AddToCartButton, WishlistButton } from "./CartButtons";
@@ -18,11 +18,13 @@ export function ProductCard({ product, className, priority }: { product: Product
       )}
     >
       <div className="relative aspect-square overflow-hidden bg-gradient-to-b from-ink-50 to-ink-100/70">
-        <Link href={`/product/${product.slug}`} aria-label={product.name} tabIndex={-1} className="absolute inset-0 p-7">
-          <PartArt
+        <Link href={`/product/${product.slug}`} aria-label={product.name} tabIndex={-1} className={cn("absolute inset-0", product.image ? "p-3" : "p-7")}>
+          <ProductThumb
+            image={product.image}
             art={product.art}
-            title={product.name}
-            className="transition duration-500 group-hover:scale-[1.06] group-hover:-rotate-2"
+            name={product.name}
+            priority={priority}
+            className="transition duration-500 group-hover:scale-[1.06]"
           />
         </Link>
         <div className="pointer-events-none absolute start-3 top-3 flex flex-col items-start gap-1">

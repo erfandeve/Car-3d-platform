@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, ChevronDown } from "lucide-react";
 import type { MakerMenuData } from "@/lib/catalog";
-import { PartArt } from "@/components/product/PartArt";
+import { ProductThumb } from "@/components/product/ProductThumb";
 import { faNum, toman } from "@/lib/utils";
 
 /**
@@ -53,7 +53,7 @@ export function MakerMenu({ maker }: { maker: MakerMenuData[number] }) {
             <li key={p.id}>
               <Link href={`/product/${p.slug}`} className="flex items-center gap-3 rounded-xl p-2 transition hover:bg-ink-50">
                 <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-ink-50 p-2">
-                  <PartArt art={p.art} title={p.name} />
+                  <ProductThumb image={p.image} art={p.art} name={p.name} />
                 </span>
                 <span className="min-w-0">
                   <span className="line-clamp-2 text-xs font-bold leading-5 text-ink-800">{p.name}</span>

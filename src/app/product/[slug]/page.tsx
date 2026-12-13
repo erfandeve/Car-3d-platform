@@ -9,6 +9,7 @@ import { toSummary } from "@/lib/data/types";
 import { Container, SectionHeading } from "@/components/ui/Container";
 import { Breadcrumbs, JsonLd } from "@/components/ui/Breadcrumbs";
 import { Gallery } from "@/components/product/Gallery";
+import { imageUrl } from "@/lib/images";
 import { BuyBox } from "@/components/product/BuyBox";
 import { Price } from "@/components/product/Price";
 import { Rating } from "@/components/product/Rating";
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: PageProps<"/product/[slug]">)
     title: `${p.name} | کد ${p.partNumber}`,
     description: desc,
     alternates: { canonical: `/product/${p.slug}` },
-    openGraph: { type: "website", title: p.name, description: desc },
+    openGraph: { type: "website", title: p.name, description: desc, ...(p.images?.length ? { images: [imageUrl(p.images[0])] } : {}) },
   };
 }
 
@@ -82,6 +83,7 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
           category: cat.name,
           description: product.description,
           url: `${SITE.url}/product/${product.slug}`,
+          ...(product.images?.length ? { image: product.images.map((id) => `${SITE.url}${imageUrl(id)}`) } : {}),
           aggregateRating: { "@type": "AggregateRating", ratingValue: product.rating, reviewCount: product.reviews },
           offers: {
             "@type": "Offer",
@@ -97,7 +99,7 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
         <Breadcrumbs items={[{ name: cat.name, href: `/category/${cat.slug}` }, { name: product.name }]} />
 
         <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr] lg:gap-12">
-          <Gallery art={product.art} name={product.name} />
+          <Gallery art={product.art} name={product.name} images={product.images} />
 
           <div className="flex flex-col gap-5">
             <div>

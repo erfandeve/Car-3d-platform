@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowLeft, ChevronLeft, Hand, MousePointerClick, RotateCcw, X } from "lucide-react";
 import type { ProductSummary } from "@/lib/data/types";
 import { categoryBySlug } from "@/lib/data/catalog-meta";
-import { PartArt } from "@/components/product/PartArt";
+import { ProductThumb } from "@/components/product/ProductThumb";
 import { AddToCartButton } from "@/components/product/CartButtons";
 import { cn, faNum, toman } from "@/lib/utils";
 import { useHero } from "./heroStore";
@@ -327,7 +327,7 @@ function ZonePanel({ products }: { products: Record<string, Record<string, Produ
             {list.map((p, i) => (
               <li key={p.id} className="flex animate-fade-up items-center gap-3 py-3" style={{ animationDelay: `${i * 50}ms` }}>
                 <Link href={`/product/${p.slug}`} className="size-16 shrink-0 rounded-xl bg-ink-50 p-2" tabIndex={-1} aria-hidden>
-                  <PartArt art={p.art} title={p.name} />
+                  <ProductThumb image={p.image} art={p.art} name={p.name} />
                 </Link>
                 <div className="min-w-0 flex-1">
                   <Link href={`/product/${p.slug}`} className="line-clamp-2 text-sm font-bold leading-6 hover:text-brand-600">

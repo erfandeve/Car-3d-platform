@@ -32,6 +32,7 @@ export function toProduct(r: ProductRow): Product {
     specs: (r.specs as [string, string][]) ?? [],
     description: r.description,
     tags: r.tags as Product["tags"],
+    images: r.images,
     createdAt: r.createdAt.toISOString(),
   };
 }

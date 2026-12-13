@@ -7,11 +7,12 @@ import { CARS, CATEGORIES } from "@/lib/data/catalog-meta";
 import { cn } from "@/lib/utils";
 import { saveProduct, type FormState } from "../actions";
 import { PART_ARTS } from "../part-arts";
+import { ImagesField } from "./ImagesField";
 
 export type ProductFormValues = {
   name: string; slug: string; brand: string; category: string; price: number | ""; compareAt: number | "";
   stock: number | ""; partNumber: string; origin: string; warranty: string; art: string; description: string;
-  specs: string; cars: string[]; tags: string[]; active: boolean;
+  specs: string; cars: string[]; tags: string[]; active: boolean; images: string[];
 };
 
 const TAGS = [
@@ -54,12 +55,15 @@ export function ProductForm({ id, values: initial }: { id: string | null; values
             {CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
           </select>
         </Field>
-        <Field error={err("art")} label="تصویر قطعه">
+        <Field error={err("art")} label="آیکون (وقتی تصویری نیست)">
           <select name="art" defaultValue={values.art} className={input(err("art"))}>
             {PART_ARTS.map((a) => <option key={a} value={a}>{a}</option>)}
           </select>
         </Field>
       </section>
+
+      {/* React leert das Formular nach jeder Aktion (auch das Dateifeld) → Bildauswahl neu aufbauen */}
+      <ImagesField key={`${initial.images.join()}|${state?.error ?? ""}`} initial={initial.images} />
 
       <section className="grid gap-4 rounded-[var(--radius-card)] bg-white p-5 md:grid-cols-3">
         <Field error={err("price")} label="قیمت (تومان)"><input name="price" inputMode="numeric" defaultValue={values.price} required dir="ltr" className={input(err("price"))} /></Field>

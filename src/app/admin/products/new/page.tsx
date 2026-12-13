@@ -19,7 +19,7 @@ async function Guarded() {
   return (
     <ProductForm
       id={null}
-      values={{ name: "", slug: "", brand: "", category: "", price: "", compareAt: "", stock: "", partNumber: "", origin: "", warranty: "ضمانت اصالت", art: "filter", description: "", specs: "", cars: [], tags: [], active: true }}
+      values={{ name: "", slug: "", brand: "", category: "", price: "", compareAt: "", stock: "", partNumber: "", origin: "", warranty: "ضمانت اصالت", art: "filter", description: "", specs: "", cars: [], tags: [], active: true, images: [] }}
     />
   );
 }

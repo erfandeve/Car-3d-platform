@@ -8,7 +8,7 @@ import type { ProductSummary } from "@/lib/data/types";
  * سبد خرید سمت کلاینت. فقط برای نمایش است؛ قیمت نهایی و موجودی هنگام ثبت سفارش
  * روی سرور از منبع اصلی محاسبه می‌شود.
  */
-export type CartLine = Pick<ProductSummary, "id" | "slug" | "name" | "brand" | "price" | "art" | "stock" | "category"> & {
+export type CartLine = Pick<ProductSummary, "id" | "slug" | "name" | "brand" | "price" | "art" | "stock" | "category" | "image"> & {
   qty: number;
 };
 
@@ -39,10 +39,10 @@ export const useCart = create<CartState>()(
               lines: s.lines.map((l) => (l.id === p.id ? { ...l, qty: Math.min(limit, l.qty + qty) } : l)),
             };
           }
-          const { id, slug, name, brand, price, art, stock, category } = p;
+          const { id, slug, name, brand, price, art, stock, category, image } = p;
           return {
             drawerOpen: true,
-            lines: [...s.lines, { id, slug, name, brand, price, art, stock, category, qty: Math.min(limit, qty) }],
+            lines: [...s.lines, { id, slug, name, brand, price, art, stock, category, image, qty: Math.min(limit, qty) }],
           };
         }),
       setQty: (id, qty) =>

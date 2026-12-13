@@ -5,7 +5,7 @@ import { db } from "@/lib/server/db";
 import { requireAdmin } from "@/lib/server/admin";
 import { CATEGORIES } from "@/lib/data/catalog-meta";
 import { buttonClass } from "@/components/ui/Button";
-import { PartArt } from "@/components/product/PartArt";
+import { ProductThumb } from "@/components/product/ProductThumb";
 import type { PartArt as Art } from "@/lib/data/types";
 import { cn, faNum, toman } from "@/lib/utils";
 import { AdminPage, Badge, Card, Table } from "../ui";
@@ -57,7 +57,7 @@ async function ProductList({ searchParams }: { searchParams: Promise<Record<stri
             <tr key={p.id} className={cn("hover:bg-ink-50", !p.active && "opacity-60")}>
               <td className="px-4 py-3">
                 <Link href={`/admin/products/${p.id}`} className="flex items-center gap-3">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-ink-50 p-1.5"><PartArt art={p.art as Art} title={p.name} /></span>
+                  <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-ink-50 p-1.5"><ProductThumb image={p.images[0]} art={p.art as Art} name={p.name} /></span>
                   <span><span className="font-bold hover:text-brand-600">{p.name}</span><span className="ltr block text-xs text-ink-400">{p.brand} · {p.partNumber}</span></span>
                 </Link>
               </td>

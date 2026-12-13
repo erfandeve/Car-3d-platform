@@ -15,7 +15,7 @@ import { useAuth, useToast } from "@/store/misc";
 import { postJson } from "@/lib/client/api";
 import { Field, inputClass } from "@/components/ui/Field";
 import { Button, buttonClass } from "@/components/ui/Button";
-import { PartArt } from "@/components/product/PartArt";
+import { ProductThumb } from "@/components/product/ProductThumb";
 import { cn, faNum, toman } from "@/lib/utils";
 
 const formSchema = z.object({
@@ -176,7 +176,7 @@ export function CheckoutForm() {
           {lines.map((l) => (
             <li key={l.id} className="flex items-center gap-3">
               <span className="relative size-12 shrink-0 rounded-xl bg-ink-50 p-1.5">
-                <PartArt art={l.art} title={l.name} />
+                <ProductThumb image={l.image} art={l.art} name={l.name} />
                 <span className="absolute -end-1 -top-1 grid size-5 place-items-center rounded-full bg-ink-900 text-[10px] font-bold text-white">{faNum(l.qty)}</span>
               </span>
               <span className="line-clamp-2 flex-1 text-xs leading-5">{l.name}</span>

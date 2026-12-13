@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ShoppingBag, Trash2 } from "lucide-react";
 import { useCart, cartSubtotal } from "@/store/cart";
 import { FREE_SHIPPING_THRESHOLD } from "@/lib/pricing";
-import { PartArt } from "@/components/product/PartArt";
+import { ProductThumb } from "@/components/product/ProductThumb";
 import { QtyStepper } from "@/components/layout/CartDrawer";
 import { buttonClass } from "@/components/ui/Button";
 import { faNum, toman } from "@/lib/utils";
@@ -29,7 +29,7 @@ export function CartView() {
         <ul className="divide-y divide-ink-100">
           {lines.map((l) => (
             <li key={l.id} className="flex gap-4 p-3">
-              <Link href={`/product/${l.slug}`} className="size-24 shrink-0 rounded-2xl bg-ink-50 p-3"><PartArt art={l.art} title={l.name} /></Link>
+              <Link href={`/product/${l.slug}`} className="size-24 shrink-0 rounded-2xl bg-ink-50 p-3"><ProductThumb image={l.image} art={l.art} name={l.name} /></Link>
               <div className="flex min-w-0 flex-1 flex-col gap-2">
                 <Link href={`/product/${l.slug}`} className="font-bold leading-7 hover:text-brand-600">{l.name}</Link>
                 <p className="ltr self-end text-xs text-ink-500 sm:self-start">{l.brand}</p>

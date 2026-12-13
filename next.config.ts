@@ -56,6 +56,8 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     optimizePackageImports: ["lucide-react", "@react-three/drei"],
+    // Produktfotos im Admin-Formular (max. 8 Bilder à 8 MB werden serverseitig geprüft)
+    serverActions: { bodySizeLimit: "40mb" },
   },
   async headers() {
     return [

@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { useCart, cartSubtotal } from "@/store/cart";
 import { FREE_SHIPPING_THRESHOLD } from "@/lib/pricing";
-import { PartArt } from "@/components/product/PartArt";
+import { ProductThumb } from "@/components/product/ProductThumb";
 import { buttonClass } from "@/components/ui/Button";
 import { cn, faNum, toman } from "@/lib/utils";
 
@@ -76,7 +76,7 @@ export function CartDrawer() {
               {lines.map((l) => (
                 <li key={l.id} className="flex gap-3 py-4">
                   <Link href={`/product/${l.slug}`} onClick={() => openDrawer(false)} className="size-20 shrink-0 rounded-xl bg-ink-50 p-2">
-                    <PartArt art={l.art} title={l.name} />
+                    <ProductThumb image={l.image} art={l.art} name={l.name} />
                   </Link>
                   <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <Link href={`/product/${l.slug}`} onClick={() => openDrawer(false)} className="line-clamp-2 text-sm font-bold leading-6 text-ink-900">
