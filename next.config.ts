@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
+/** HTTPS-Header nur, wenn die Seite wirklich unter https läuft (z. B. nicht während des Betriebs per IP) */
+const https = !isDev && (process.env.NEXT_PUBLIC_SITE_URL ?? "https://").startsWith("https://");
 
 /**
  * Content-Security-Policy.
@@ -21,7 +23,7 @@ const csp = [
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
-  ...(isDev ? [] : ["upgrade-insecure-requests"]),
+  ...(https ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
 
 const securityHeaders = [
@@ -34,7 +36,7 @@ const securityHeaders = [
     value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
   },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
-  ...(isDev
+  ...(!https
     ? []
     : [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" }]),
 ];
