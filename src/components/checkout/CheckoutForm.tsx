@@ -46,7 +46,7 @@ export function CheckoutForm() {
     formState: { errors, isSubmitting },
   } = useForm<FormIn, unknown, FormOut>({
     resolver: zodResolver(formSchema),
-    defaultValues: { shipping: "post", payment: "online", address: { province: "تهران" } as FormIn["address"] },
+    defaultValues: { shipping: "post", payment: "online", address: { province: "خراسان رضوی" } as FormIn["address"] },
   });
 
   // پر کردن خودکار نام و شماره‌ی کاربر
@@ -160,7 +160,7 @@ export function CheckoutForm() {
               <input type="radio" value="cod" className="mt-1 size-4 accent-brand-500" {...register("payment")} />
               <span>
                 <span className="flex items-center gap-1.5 text-sm font-bold"><Wallet className="size-4" aria-hidden /> پرداخت در محل</span>
-                <span className="block text-xs leading-6 text-ink-500">پرداخت با کارتخوان هنگام تحویل (فقط تهران)</span>
+                <span className="block text-xs leading-6 text-ink-500">پرداخت با کارتخوان هنگام تحویل (فقط مشهد)</span>
               </span>
             </label>
           </div>

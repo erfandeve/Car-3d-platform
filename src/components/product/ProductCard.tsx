@@ -39,7 +39,7 @@ export function ProductCard({ product, className, priority }: { product: Product
       </div>
       <div className="flex flex-1 flex-col gap-2 p-4">
         <div className="flex items-center justify-between gap-2 text-[11px] text-ink-500">
-          <span className="truncate">{cat?.short} · <span className="font-medium ltr inline-block">{product.brand}</span></span>
+          <span className="truncate">{cat?.short}{product.brand && <> · <span className="font-medium ltr inline-block">{product.brand}</span></>}</span>
           <Rating value={product.rating} count={product.reviews} />
         </div>
         <h3 className="line-clamp-2 min-h-[2.75rem] text-sm font-bold leading-relaxed text-ink-900">

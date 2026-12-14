@@ -3,7 +3,7 @@
 export const SHIPPING_METHODS = {
   post: { label: "پست پیشتاز", eta: "۳ تا ۵ روز کاری", cost: 85000 },
   tipax: { label: "تیپاکس", eta: "۲ تا ۳ روز کاری", cost: 120000 },
-  courier: { label: "پیک موتوری (فقط تهران)", eta: "همان روز", cost: 95000 },
+  courier: { label: "پیک موتوری (فقط مشهد)", eta: "همان روز", cost: 95000 },
 } as const;
 export type ShippingMethod = keyof typeof SHIPPING_METHODS;
 

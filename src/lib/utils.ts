@@ -27,13 +27,20 @@ export function discountPercent(price: number, compareAt?: number) {
   return Math.round(((compareAt - price) / compareAt) * 100);
 }
 
+const PHONE = (process.env.NEXT_PUBLIC_PHONE ?? "").replace(/[^\d+]/g, "");
+
 export const SITE = {
   name: "لوازم یدکی مرادی",
-  shortName: "مرادی",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
-  phone: "۰۲۱-۹۱۰۰۰۰۰۰",
-  phoneRaw: "+982191000000",
-  address: "تهران، خیابان امام خمینی، بازار لوازم یدکی چراغ برق، پلاک ۱۲",
+  shortName: "مرادی کار",
+  /** نام‌های دیگر برند برای جست‌وجو */
+  alternateNames: ["مرادی کار", "لوازم یدکی مرادی کار", "Moradi Auto Parts", "MoradiCar"],
+  url: (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, ""),
+  city: "مشهد",
+  region: "خراسان رضوی",
+  /** تلفن و نشانی واقعی از تنظیمات سرور (.env)؛ خالی = نمایش داده نمی‌شود */
+  phone: faNum(PHONE.replace(/^\+98/, "0")),
+  phoneRaw: PHONE ? (PHONE.startsWith("+") ? PHONE : `+98${PHONE.replace(/^0/, "")}`) : "",
+  address: process.env.NEXT_PUBLIC_ADDRESS ?? "",
   description:
-    "فروشگاه اینترنتی لوازم یدکی مرادی؛ خرید آنلاین قطعات اصلی و استاندارد خودرو با ضمانت اصالت کالا، مشاوره‌ی فنی رایگان و ارسال سریع به سراسر ایران.",
+    "لوازم یدکی مرادی (مرادی کار) در مشهد؛ خرید آنلاین لوازم یدکی ایران‌خودرو و سایپا با ضمانت اصالت کالا، قیمت مناسب، مشاوره‌ی فنی و ارسال سریع در مشهد و سراسر ایران.",
 };

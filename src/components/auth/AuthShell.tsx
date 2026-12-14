@@ -1,11 +1,11 @@
 import { BadgeCheck, Truck, Wrench } from "lucide-react";
-import { LogoMark } from "@/components/layout/Logo";
+import { LogoImage } from "@/components/layout/Logo";
 
 export function AuthShell({ title, subtitle, children, footer }: { title: string; subtitle: string; children: React.ReactNode; footer: React.ReactNode }) {
   return (
     <div className="mx-auto grid max-w-5xl gap-0 overflow-hidden px-4 py-10 lg:grid-cols-2 lg:py-16">
       <div className="hidden flex-col justify-between rounded-s-[var(--radius-card)] bg-ink-900 p-10 text-white lg:flex">
-        <LogoMark className="size-14 text-brand-500 [--logo-hole:#15161a]" />
+        <LogoImage dark className="h-20 self-start" />
         <div>
           <h2 className="text-3xl font-black leading-snug">قطعه‌ی اصل،<br />بدون دردسر.</h2>
           <ul className="mt-6 space-y-3 text-sm text-white/70">

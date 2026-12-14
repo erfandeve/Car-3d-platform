@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, BadgeCheck, Headset, ShieldCheck, Truck } from "lucide-react";
 import { Hero } from "@/components/hero/Hero";
@@ -9,6 +10,10 @@ import { JsonLd } from "@/components/ui/Breadcrumbs";
 import { CATEGORIES } from "@/lib/data/catalog-meta";
 import { getBrands, getCategoryCounts, getCollection } from "@/lib/catalog";
 import { SITE, faNum } from "@/lib/utils";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default async function HomePage() {
   const [best, discounted, fresh, counts, brands] = await Promise.all([
@@ -24,16 +29,48 @@ export default async function HomePage() {
       <JsonLd
         data={{
           "@context": "https://schema.org",
-          "@type": "AutoPartsStore",
-          name: SITE.name,
-          url: SITE.url,
-          telephone: SITE.phoneRaw,
-          address: { "@type": "PostalAddress", streetAddress: SITE.address, addressLocality: "تهران", addressCountry: "IR" },
-          potentialAction: {
-            "@type": "SearchAction",
-            target: `${SITE.url}/products?q={search_term_string}`,
-            "query-input": "required name=search_term_string",
-          },
+          "@graph": [
+            {
+              "@type": "AutoPartsStore",
+              "@id": `${SITE.url}/#store`,
+              name: SITE.name,
+              alternateName: SITE.alternateNames,
+              description: SITE.description,
+              url: SITE.url,
+              logo: `${SITE.url}/brand/icon-512.png`,
+              image: `${SITE.url}/opengraph-image.jpg`,
+              priceRange: "$$",
+              currenciesAccepted: "IRR",
+              ...(SITE.phoneRaw ? { telephone: SITE.phoneRaw } : {}),
+              address: {
+                "@type": "PostalAddress",
+                ...(SITE.address ? { streetAddress: SITE.address } : {}),
+                addressLocality: SITE.city,
+                addressRegion: SITE.region,
+                addressCountry: "IR",
+              },
+              areaServed: [{ "@type": "City", name: "مشهد" }, { "@type": "Country", name: "ایران" }],
+              brand: ["ایران‌خودرو", "سایپا"],
+            },
+            {
+              "@type": "WebSite",
+              "@id": `${SITE.url}/#website`,
+              url: SITE.url,
+              name: "لوازم یدکی مرادی",
+              alternateName: SITE.alternateNames,
+              inLanguage: "fa-IR",
+              publisher: { "@id": `${SITE.url}/#store` },
+              potentialAction: {
+                "@type": "SearchAction",
+                target: `${SITE.url}/products?q={search_term_string}`,
+                "query-input": "required name=search_term_string",
+              },
+            },
+            {
+              "@type": "FAQPage",
+              mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+            },
+          ],
         }}
       />
       <Hero />
@@ -127,7 +164,7 @@ export default async function HomePage() {
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
             { icon: BadgeCheck, t: "ضمانت اصالت کالا", d: "همه‌ی قطعات با کد رهگیری و فاکتور رسمی" },
-            { icon: Truck, t: "ارسال سریع", d: "تهران همان روز، شهرستان‌ها ۲ تا ۵ روز" },
+            { icon: Truck, t: "ارسال سریع", d: "مشهد همان روز، سایر شهرها ۲ تا ۵ روز" },
             { icon: Headset, t: "مشاوره‌ی فنی", d: "قبل از خرید، قطعه‌ی درست را با هم پیدا کنیم" },
             { icon: ShieldCheck, t: "پرداخت امن", d: "درگاه بانکی معتبر و ۷ روز ضمانت بازگشت" },
           ].map(({ icon: Icon, t, d }) => (
@@ -146,18 +183,53 @@ export default async function HomePage() {
 
       <Container className="mt-16">
         <article className="rounded-[var(--radius-card)] bg-white p-6 text-sm leading-8 text-ink-600 sm:p-8">
-          <h2 className="mb-3 text-lg font-extrabold text-ink-900">خرید اینترنتی لوازم یدکی خودرو از مرادی</h2>
+          <h2 className="mb-3 text-xl font-extrabold text-ink-900">خرید لوازم یدکی در مشهد از مرادی کار</h2>
           <p>
-            لوازم یدکی مرادی بیش از سه دهه در بازار لوازم یدکی تهران فعالیت دارد و حالا با فروشگاه اینترنتی، قطعات اصلی و استاندارد
-            خودروهای پرطرفدار مثل پژو ۲۰۶، پژو ۴۰۵، پارس، سمند، دنا، پراید، تیبا و رنو ال۹۰ را با قیمت منصفانه عرضه می‌کند. از
-            فیلتر روغن و شمع موتور تا لنت ترمز، کمک‌فنر، باتری و چراغ جلو؛ کافی است خودروی خود را انتخاب کنید تا فقط قطعات سازگار
-            را ببینید.
+            <strong>لوازم یدکی مرادی</strong> که با نام <strong>مرادی کار</strong> هم شناخته می‌شود، فروشگاه تخصصی لوازم یدکی خودرو در مشهد است.
+            در این فروشگاه اینترنتی می‌توانید قطعات اصلی و استاندارد خودروهای ایران‌خودرو و سایپا را با ضمانت اصالت کالا و قیمت مناسب بخرید؛
+            از فیلتر روغن، شمع و تسمه تایم تا لنت ترمز، کمک‌فنر، باتری و چراغ جلو. کافی است خودروی خود را انتخاب کنید تا فقط قطعات سازگار را ببینید.
           </p>
+
+          <div className="mt-6 grid gap-6 md:grid-cols-2">
+            <section>
+              <h3 className="mb-2 text-base font-extrabold text-ink-900">خرید لوازم یدکی سایپا در مشهد</h3>
+              <p>
+                قطعات پراید، سایپا ۱۱۱ و تیبا را از مرادی کار تهیه کنید. همه‌ی{" "}
+                <Link href="/lavazem-yadaki/saipa" className="font-bold text-brand-600 hover:underline">لوازم یدکی سایپا</Link>{" "}
+                با ضمانت اصالت عرضه می‌شوند و سفارش‌های داخل مشهد همان روز ارسال می‌شوند.
+              </p>
+            </section>
+            <section>
+              <h3 className="mb-2 text-base font-extrabold text-ink-900">لوازم یدکی ایران‌خودرو در مشهد</h3>
+              <p>
+                برای پژو ۲۰۶، پژو ۴۰۵، پارس، سمند و دنا، فهرست کامل{" "}
+                <Link href="/lavazem-yadaki/iran-khodro" className="font-bold text-brand-600 hover:underline">لوازم یدکی ایران‌خودرو</Link>{" "}
+                را ببینید؛ از قطعات موتور و جلوبندی تا ترمز، خنک‌کاری و برق خودرو.
+              </p>
+            </section>
+          </div>
+
+          <h2 className="mb-3 mt-8 text-lg font-extrabold text-ink-900">پرسش‌های پرتکرار</h2>
+          <dl className="divide-y divide-ink-100">
+            {FAQ.map(([q, a]) => (
+              <div key={q} className="py-3">
+                <dt className="font-bold text-ink-900">{q}</dt>
+                <dd className="mt-1">{a}</dd>
+              </div>
+            ))}
+          </dl>
         </article>
       </Container>
     </>
   );
 }
+
+const FAQ: [string, string][] = [
+  ["مرادی کار کجاست؟", "لوازم یدکی مرادی (مرادی کار) در شهر مشهد فعالیت می‌کند و علاوه بر فروش حضوری، از طریق همین فروشگاه اینترنتی به سراسر ایران قطعه ارسال می‌کند."],
+  ["آیا لوازم یدکی سایپا در مشهد را می‌توانم آنلاین بخرم؟", "بله؛ قطعات پراید، سایپا ۱۱۱ و تیبا را می‌توانید آنلاین سفارش دهید. سفارش‌های داخل مشهد با پیک همان روز و سایر شهرها با پست یا تیپاکس ارسال می‌شوند."],
+  ["آیا قطعات اصل هستند؟", "همه‌ی کالاها با ضمانت اصالت عرضه می‌شوند و تا ۷ روز پس از تحویل، کالای نصب‌نشده با بسته‌بندی سالم قابل بازگشت است."],
+  ["چطور قطعه‌ی سازگار با خودروی خودم را پیدا کنم؟", "در صفحه‌ی اصلی خودروی خود را انتخاب کنید یا از منوی ایران‌خودرو و سایپا، مدل خودرو را بزنید تا فقط قطعات سازگار نمایش داده شوند."],
+];
 
 function Promo({ href, eyebrow, title, text, art, tone }: { href: string; eyebrow: string; title: string; text: string; art: "oil" | "brake-disc"; tone: "dark" | "brand" }) {
   return (

@@ -22,8 +22,12 @@ export default function ContactPage() {
           <ContactForm />
         </section>
         <aside className="h-fit space-y-4 rounded-[var(--radius-card)] bg-ink-900 p-6 text-white/80">
+          {SITE.address && (
           <p className="flex items-start gap-3"><MapPin className="mt-1 size-5 shrink-0 text-brand-400" aria-hidden />{SITE.address}</p>
+          )}
+          {SITE.phoneRaw && (
           <p className="flex items-center gap-3"><Phone className="size-5 text-brand-400" aria-hidden /><a href={`tel:${SITE.phoneRaw}`} className="font-bold text-white">{SITE.phone}</a></p>
+          )}
           <p className="flex items-center gap-3"><Clock className="size-5 text-brand-400" aria-hidden />شنبه تا پنجشنبه، ۹ تا ۱۹</p>
         </aside>
       </div>

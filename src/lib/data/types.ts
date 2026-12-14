@@ -30,7 +30,8 @@ export type CategorySlug =
   | "suspension"
   | "lighting"
   | "exhaust"
-  | "wipers";
+  | "wipers"
+  | "other";
 
 export type Category = {
   slug: CategorySlug;

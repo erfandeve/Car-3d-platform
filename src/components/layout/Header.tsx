@@ -26,10 +26,12 @@ export async function Header() {
             <Truck className="size-4 text-brand-400" aria-hidden />
             ارسال رایگان برای سفارش‌های بالای ۵ میلیون تومان
           </p>
+          {SITE.phoneRaw && (
           <a href={`tel:${SITE.phoneRaw}`} className="flex items-center gap-2 hover:text-white">
             <Phone className="size-3.5" aria-hidden />
             مشاوره‌ی فنی: <span className="font-bold">{SITE.phone}</span>
           </a>
+          )}
         </Container>
       </div>
 

@@ -44,41 +44,20 @@ export function ProductForm({ id, values: initial }: { id: string | null; values
     <form action={action} className="space-y-5">
       {state?.error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-danger">{state.error}</p>}
 
+      <p className="text-xs text-ink-500">فقط <b className="text-danger">نام</b> و <b className="text-danger">قیمت</b> الزامی است؛ بقیه‌ی موارد اختیاری‌اند.</p>
+
       <section className="grid gap-4 rounded-[var(--radius-card)] bg-white p-5 md:grid-cols-2">
-        <Field error={err("name")} label="نام کالا"><input name="name" defaultValue={values.name} required className={input(err("name"))} /></Field>
-        <Field error={err("slug")} label="نامک (آدرس صفحه)" hint="مثلاً oil-filter-sakura-c1809"><input name="slug" defaultValue={values.slug} required dir="ltr" className={input(err("slug"))} /></Field>
-        <Field error={err("brand")} label="برند"><input name="brand" defaultValue={values.brand} required className={input(err("brand"))} /></Field>
-        <Field error={err("partNumber")} label="شماره فنی"><input name="partNumber" defaultValue={values.partNumber} required dir="ltr" className={input(err("partNumber"))} /></Field>
-        <Field error={err("category")} label="دسته">
+        <Field error={err("name")} label="نام کالا *"><input name="name" defaultValue={values.name} required placeholder="مثلاً لنت ترمز جلو پژو ۲۰۶" className={input(err("name"))} /></Field>
+        <Field error={err("brand")} label="برند"><input name="brand" defaultValue={values.brand} className={input(err("brand"))} /></Field>
+        <Field error={err("partNumber")} label="شماره فنی"><input name="partNumber" defaultValue={values.partNumber} dir="ltr" className={input(err("partNumber"))} /></Field>
+        <Field error={err("category")} label="دسته" hint="خالی = «سایر قطعات»">
           <select name="category" defaultValue={values.category} className={input(err("category"))}>
             <option value="">انتخاب کنید</option>
             {CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
           </select>
         </Field>
-        <Field error={err("art")} label="آیکون (وقتی تصویری نیست)">
-          <select name="art" defaultValue={values.art} className={input(err("art"))}>
-            {PART_ARTS.map((a) => <option key={a} value={a}>{a}</option>)}
-          </select>
-        </Field>
-      </section>
-
-      {/* React leert das Formular nach jeder Aktion (auch das Dateifeld) → Bildauswahl neu aufbauen */}
-      <ImagesField key={`${initial.images.join()}|${state?.error ?? ""}`} initial={initial.images} />
-
-      <section className="grid gap-4 rounded-[var(--radius-card)] bg-white p-5 md:grid-cols-3">
-        <Field error={err("price")} label="قیمت (تومان)"><input name="price" inputMode="numeric" defaultValue={values.price} required dir="ltr" className={input(err("price"))} /></Field>
-        <Field error={err("compareAt")} label="قیمت قبل از تخفیف" hint="خالی = بدون تخفیف"><input name="compareAt" inputMode="numeric" defaultValue={values.compareAt} dir="ltr" className={input(err("compareAt"))} /></Field>
-        <Field error={err("stock")} label="موجودی انبار"><input name="stock" inputMode="numeric" defaultValue={values.stock} required dir="ltr" className={input(err("stock"))} /></Field>
-        <Field error={err("origin")} label="کشور سازنده"><input name="origin" defaultValue={values.origin} required className={input(err("origin"))} /></Field>
-        <Field error={err("warranty")} label="گارانتی"><input name="warranty" defaultValue={values.warranty} required className={input(err("warranty"))} /></Field>
-        <div className="flex flex-col justify-end gap-2 pb-1">
-          <span className="text-sm font-bold text-ink-800">برچسب‌ها</span>
-          <div className="flex flex-wrap gap-3">
-            {TAGS.map((t) => (
-              <label key={t.v} className="flex items-center gap-1.5 text-sm"><input type="checkbox" name="tags" value={t.v} defaultChecked={values.tags.includes(t.v)} /> {t.l}</label>
-            ))}
-          </div>
-        </div>
+        <Field error={err("price")} label="قیمت (تومان) *"><input name="price" inputMode="numeric" defaultValue={values.price} required dir="ltr" className={input(err("price"))} /></Field>
+        <Field error={err("stock")} label="موجودی" hint="خالی = ۱۰ عدد"><input name="stock" inputMode="numeric" defaultValue={values.stock} dir="ltr" className={input(err("stock"))} /></Field>
       </section>
 
       <section className="rounded-[var(--radius-card)] bg-white p-5">
@@ -95,12 +74,43 @@ export function ProductForm({ id, values: initial }: { id: string | null; values
       </section>
 
       <section className="grid gap-4 rounded-[var(--radius-card)] bg-white p-5 md:grid-cols-2">
-        <Field error={err("description")} label="توضیحات">
-          <textarea name="description" defaultValue={values.description} rows={8} required className={cn(input(err("description")), "h-auto py-2 leading-7")} />
-        </Field>
+        <Field error={err("origin")} label="کشور سازنده"><input name="origin" defaultValue={values.origin} className={input(err("origin"))} /></Field>
+        <Field error={err("warranty")} label="گارانتی"><input name="warranty" defaultValue={values.warranty} placeholder="مثلاً ۶ ماه ضمانت اصالت" className={input(err("warranty"))} /></Field>
+        <div className="md:col-span-2">
+          <Field error={err("description")} label="توضیحات">
+            <textarea name="description" defaultValue={values.description} rows={6} className={cn(input(err("description")), "h-auto py-2 leading-7")} />
+          </Field>
+        </div>
+      </section>
+
+      {/* React leert das Formular nach jeder Aktion (auch das Dateifeld) → Bildauswahl neu aufbauen */}
+      <ImagesField key={`${initial.images.join()}|${state?.error ?? ""}`} initial={initial.images} />
+
+      <section className="grid gap-4 rounded-[var(--radius-card)] bg-white p-5 md:grid-cols-2">
+        <div className="flex flex-col justify-end gap-2 pb-1">
+          <span className="text-sm font-bold text-ink-800">برچسب‌ها</span>
+          <div className="flex flex-wrap gap-3">
+            {TAGS.map((t) => (
+              <label key={t.v} className="flex items-center gap-1.5 text-sm"><input type="checkbox" name="tags" value={t.v} defaultChecked={values.tags.includes(t.v)} /> {t.l}</label>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="grid gap-4 rounded-[var(--radius-card)] bg-white p-5 md:grid-cols-2">
         <Field error={err("specs")} label="مشخصات فنی" hint="هر خط یک مشخصه، به شکل «عنوان: مقدار»">
-          <textarea name="specs" defaultValue={values.specs} rows={8} className={cn(input(err("specs")), "h-auto py-2 leading-7")} />
+          <textarea name="specs" defaultValue={values.specs} rows={6} className={cn(input(err("specs")), "h-auto py-2 leading-7")} />
         </Field>
+        <div className="space-y-4">
+          <Field error={err("compareAt")} label="قیمت قبل از تخفیف" hint="خالی = بدون تخفیف"><input name="compareAt" inputMode="numeric" defaultValue={values.compareAt} dir="ltr" className={input(err("compareAt"))} /></Field>
+          <Field error={err("slug")} label="نامک (آدرس صفحه)" hint="خالی = خودکار از روی نام کالا"><input name="slug" defaultValue={values.slug} dir="auto" className={input(err("slug"))} /></Field>
+          <Field error={err("art")} label="آیکون (وقتی تصویری نیست)" hint="خالی = آیکون دسته">
+            <select name="art" defaultValue={values.art} className={input(err("art"))}>
+              <option value="">خودکار</option>
+              {PART_ARTS.map((a) => <option key={a} value={a}>{a}</option>)}
+            </select>
+          </Field>
+        </div>
       </section>
 
       <div className="flex flex-wrap items-center gap-4">

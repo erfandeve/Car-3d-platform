@@ -23,9 +23,11 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/product/[slug]">): Promise<Metadata> {
   const p = await getProduct((await params).slug);
   if (!p) return {};
-  const desc = `${p.description.slice(0, 140)}…`;
+  const cat = categoryBySlug(p.category);
+  const text = p.description || autoDescription(p, cat?.name ?? "لوازم یدکی");
+  const desc = text.length > 155 ? `${text.slice(0, 150)}…` : text;
   return {
-    title: `${p.name} | کد ${p.partNumber}`,
+    title: p.partNumber ? `${p.name} | کد ${p.partNumber}` : `خرید ${p.name}`,
     description: desc,
     alternates: { canonical: `/product/${p.slug}` },
     openGraph: { type: "website", title: p.name, description: desc, ...(p.images?.length ? { images: [imageUrl(p.images[0])] } : {}) },
@@ -77,14 +79,13 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
           "@context": "https://schema.org",
           "@type": "Product",
           name: product.name,
-          sku: product.partNumber,
-          mpn: product.partNumber,
-          brand: { "@type": "Brand", name: product.brand },
+          sku: product.partNumber || product.id,
+          ...(product.partNumber ? { mpn: product.partNumber } : {}),
+          ...(product.brand ? { brand: { "@type": "Brand", name: product.brand } } : {}),
           category: cat.name,
-          description: product.description,
+          description: product.description || autoDescription(product, cat.name),
           url: `${SITE.url}/product/${product.slug}`,
           ...(product.images?.length ? { image: product.images.map((id) => `${SITE.url}${imageUrl(id)}`) } : {}),
-          aggregateRating: { "@type": "AggregateRating", ratingValue: product.rating, reviewCount: product.reviews },
           offers: {
             "@type": "Offer",
             priceCurrency: "IRR",
@@ -104,15 +105,17 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
           <div className="flex flex-col gap-5">
             <div>
               <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
-                <Link href={`/products?brand=${encodeURIComponent(product.brand)}`} className="ltr rounded-full bg-ink-900 px-2.5 py-1 font-bold text-white">
-                  {product.brand}
-                </Link>
+                {product.brand && (
+                  <Link href={`/products?brand=${encodeURIComponent(product.brand)}`} className="ltr rounded-full bg-ink-900 px-2.5 py-1 font-bold text-white">
+                    {product.brand}
+                  </Link>
+                )}
                 {product.tags.includes("original") && (
                   <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 font-bold text-success">
                     <BadgeCheck className="size-3.5" aria-hidden /> اصلی
                   </span>
                 )}
-                <span className="text-ink-500">کد فنی: <span className="ltr inline-block font-mono font-bold text-ink-800">{product.partNumber}</span></span>
+                {product.partNumber && <span className="text-ink-500">کد فنی: <span className="ltr inline-block font-mono font-bold text-ink-800">{product.partNumber}</span></span>}
               </div>
               <h1 className="text-2xl font-black leading-[1.6] text-ink-900 sm:text-[1.7rem]">{product.name}</h1>
               <div className="mt-2 flex items-center gap-3">
@@ -131,11 +134,11 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
               </p>
             </div>
 
-            <BuyBox product={summary} cars={product.cars} />
+            <BuyBox product={summary} />
 
             <ul className="grid grid-cols-2 gap-2 text-xs text-ink-600 sm:grid-cols-4">
               {[
-                { icon: BadgeCheck, t: product.warranty },
+                { icon: BadgeCheck, t: product.warranty || "ضمانت اصالت کالا" },
                 { icon: Truck, t: "ارسال سریع" },
                 { icon: RotateCcw, t: "۷ روز بازگشت" },
                 { icon: Headset, t: "مشاوره‌ی نصب" },
@@ -157,15 +160,19 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
         <div className="grid gap-6 py-8 lg:grid-cols-2">
           <section id="description" className="scroll-mt-44 rounded-[var(--radius-card)] bg-white p-6">
             <h2 className="mb-3 text-lg font-extrabold">توضیحات</h2>
-            <p className="text-sm leading-8 text-ink-600">{product.description}</p>
-            <p className="mt-3 text-sm leading-8 text-ink-600">
-              کشور سازنده: <b className="text-ink-800">{product.origin}</b> · گارانتی: <b className="text-ink-800">{product.warranty}</b>
-            </p>
+            <p className="text-sm leading-8 text-ink-600">{product.description || autoDescription(product, cat.name)}</p>
+            {(product.origin || product.warranty) && (
+              <p className="mt-3 text-sm leading-8 text-ink-600">
+                {product.origin && <>کشور سازنده: <b className="text-ink-800">{product.origin}</b></>}
+                {product.origin && product.warranty && " · "}
+                {product.warranty && <>گارانتی: <b className="text-ink-800">{product.warranty}</b></>}
+              </p>
+            )}
           </section>
           <section id="specs" className="scroll-mt-44 rounded-[var(--radius-card)] bg-white p-6">
             <h2 className="mb-3 text-lg font-extrabold">مشخصات فنی</h2>
             <dl className="divide-y divide-ink-100 text-sm">
-              {[["برند", product.brand], ["کد فنی", product.partNumber], ...product.specs].map(([k, v]) => (
+              {[["برند", product.brand], ["کد فنی", product.partNumber], ["کشور سازنده", product.origin], ...product.specs].filter(([, v]) => v).map(([k, v]) => (
                 <div key={k} className="grid grid-cols-[40%_1fr] gap-3 py-2.5">
                   <dt className="text-ink-500">{k}</dt>
                   <dd className="font-medium text-ink-900">{v}</dd>
@@ -175,6 +182,7 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
           </section>
           <section id="compat" className="scroll-mt-44 rounded-[var(--radius-card)] bg-white p-6">
             <h2 className="mb-3 text-lg font-extrabold">خودروهای سازگار</h2>
+            {product.cars.length === 0 && <p className="text-sm leading-7 text-ink-500">برای اطمینان از سازگاری این قطعه با خودروی خود، با مشاوره‌ی فنی ما تماس بگیرید.</p>}
             <ul className="flex flex-wrap gap-2">
               {product.cars.map((c) => (
                 <li key={c}>
@@ -213,4 +221,10 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
       </Container>
     </>
   );
+}
+
+/** توضیح پیش‌فرض (برای کالاهایی که توضیحات ندارند) – شامل کلمات کلیدی محلی */
+function autoDescription(p: { name: string; brand: string; cars: string[] }, catName: string) {
+  const cars = p.cars.map((c) => carBySlug(c)?.name).filter(Boolean);
+  return `خرید ${p.name}${p.brand ? ` برند ${p.brand}` : ""}${cars.length ? ` مناسب ${cars.join("، ")}` : ""} از دسته‌ی ${catName}، با ضمانت اصالت کالا و بهترین قیمت از فروشگاه لوازم یدکی مرادی (مرادی کار) در مشهد؛ ارسال سریع به سراسر ایران.`;
 }

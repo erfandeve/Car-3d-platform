@@ -12,11 +12,15 @@ export function Footer() {
         <div className="md:col-span-4">
           <Logo dark />
           <p className="mt-4 text-sm leading-7">
-            لوازم یدکی مرادی از سال ۱۳۶۸ در بازار لوازم یدکی تهران؛ حالا با فروشگاه اینترنتی، همان قطعه‌ی اصل و همان مشاوره‌ی صادقانه را به سراسر ایران می‌رسانیم.
+            لوازم یدکی مرادی (مرادی کار) در مشهد؛ فروش لوازم یدکی ایران‌خودرو و سایپا با ضمانت اصالت کالا. خرید حضوری در مشهد و ارسال سریع به سراسر ایران.
           </p>
           <ul className="mt-5 space-y-2.5 text-sm">
+            {SITE.address && (
             <li className="flex items-start gap-2"><MapPin className="mt-0.5 size-4 shrink-0 text-brand-400" aria-hidden />{SITE.address}</li>
+            )}
+            {SITE.phoneRaw && (
             <li className="flex items-center gap-2"><Phone className="size-4 text-brand-400" aria-hidden /><a href={`tel:${SITE.phoneRaw}`} className="hover:text-white">{SITE.phone}</a></li>
+            )}
             <li className="flex items-center gap-2"><Clock className="size-4 text-brand-400" aria-hidden />شنبه تا پنجشنبه، ۹ تا ۱۹</li>
           </ul>
         </div>
@@ -31,6 +35,8 @@ export function Footer() {
         <nav aria-label="راهنما" className="md:col-span-2">
           <h2 className="mb-4 text-sm font-bold text-white">راهنمای خرید</h2>
           <ul className="space-y-2 text-sm">
+            <li><Link href="/lavazem-yadaki/saipa" className="hover:text-white">لوازم یدکی سایپا در مشهد</Link></li>
+            <li><Link href="/lavazem-yadaki/iran-khodro" className="hover:text-white">لوازم یدکی ایران‌خودرو در مشهد</Link></li>
             <li><Link href="/about" className="hover:text-white">درباره ما</Link></li>
             <li><Link href="/contact" className="hover:text-white">تماس با ما</Link></li>
             <li><Link href="/account/orders" className="hover:text-white">پیگیری سفارش</Link></li>
@@ -52,7 +58,7 @@ export function Footer() {
       </Container>
       <div className="border-t border-white/10">
         <Container className="flex flex-col items-center justify-between gap-2 py-5 text-xs text-white/50 sm:flex-row">
-          <p>© {SITE.name}. تمامی حقوق محفوظ است.</p>
+          <p>© لوازم یدکی مرادی (مرادی کار)، مشهد. تمامی حقوق محفوظ است.</p>
           <p>پرداخت امن · ضمانت اصالت کالا · ۷ روز ضمانت بازگشت</p>
         </Container>
       </div>

@@ -73,7 +73,7 @@ export async function getProducts(query: ProductQuery) {
   }
 
   // برندهای موجود قبل از اعمال فیلتر برند (برای نمایش در فیلترها)
-  const brandFacet = [...new Set(list.map((p) => p.brand))].sort();
+  const brandFacet = [...new Set(list.map((p) => p.brand).filter(Boolean))].sort();
 
   if (query.brands?.length) list = list.filter((p) => query.brands!.includes(p.brand));
   if (query.min != null) list = list.filter((p) => p.price >= query.min!);
@@ -103,7 +103,12 @@ export async function getProduct(slug: string): Promise<Product | undefined> {
   "use cache";
   cacheTag(PRODUCTS_TAG);
   const PRODUCTS = await loadProducts();
-  return PRODUCTS.find((p) => p.slug === slug);
+  // فارسی‌نامک‌ها ممکن است کدگذاری‌شده (%D9…) برسند
+  let s = slug;
+  try {
+    s = decodeURIComponent(slug);
+  } catch {}
+  return PRODUCTS.find((p) => p.slug === s || p.slug === slug);
 }
 
 export async function getAllProductSlugs() {

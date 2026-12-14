@@ -19,23 +19,34 @@ const vazir = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: {
-    default: "لوازم یدکی مرادی | خرید آنلاین قطعات اصلی خودرو",
-    template: "%s | لوازم یدکی مرادی",
+    default: "لوازم یدکی مرادی (مرادی کار) | خرید لوازم یدکی در مشهد",
+    template: "%s | مرادی کار",
   },
   description: SITE.description,
-  applicationName: SITE.name,
-  keywords: ["لوازم یدکی", "قطعات خودرو", "لوازم یدکی پژو", "لوازم یدکی پراید", "لنت ترمز", "فیلتر روغن", "باتری خودرو", "لوازم یدکی مرادی"],
-  alternates: { canonical: "/" },
+  applicationName: "مرادی کار",
+  keywords: [
+    "مرادی کار",
+    "لوازم یدکی مرادی",
+    "لوازم یدکی مرادی کار",
+    "خرید لوازم یدکی مشهد",
+    "خرید لوازم یدکی سایپا مشهد",
+    "لوازم یدکی ایران خودرو مشهد",
+    "لوازم یدکی مشهد",
+    "لوازم یدکی پراید",
+    "لوازم یدکی پژو",
+    "قطعات خودرو",
+  ],
   openGraph: {
     type: "website",
     locale: "fa_IR",
-    siteName: SITE.name,
-    title: "لوازم یدکی مرادی | خرید آنلاین قطعات اصلی خودرو",
+    siteName: "لوازم یدکی مرادی | مرادی کار",
+    title: "لوازم یدکی مرادی (مرادی کار) | خرید لوازم یدکی در مشهد",
     description: SITE.description,
   },
   twitter: { card: "summary_large_image" },
-  robots: { index: true, follow: true },
+  robots: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
   formatDetection: { telephone: false },
+  other: { "geo.region": "IR-RK", "geo.placename": "مشهد" },
 };
 
 export const viewport: Viewport = {

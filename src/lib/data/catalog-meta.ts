@@ -12,6 +12,7 @@ export const CATEGORIES: Category[] = [
   { slug: "lighting", name: "چراغ و روشنایی", short: "چراغ", art: "headlight", description: "چراغ جلو، چراغ مه‌شکن، لامپ هالوژن و LED با نور استاندارد." },
   { slug: "exhaust", name: "سیستم اگزوز", short: "اگزوز", art: "muffler", description: "منبع اگزوز، کاتالیست و لوله‌ی اگزوز با استاندارد آلایندگی." },
   { slug: "wipers", name: "شیشه و برف‌پاک‌کن", short: "برف‌پاک‌کن", art: "wiper", description: "تیغه برف‌پاک‌کن، موتور برف‌پاک‌کن و مایع شیشه‌شوی." },
+  { slug: "other", name: "سایر قطعات", short: "سایر", art: "belt", description: "سایر قطعات و لوازم یدکی خودروهای ایران‌خودرو و سایپا." },
 ];
 
 export const CARS: Car[] = [

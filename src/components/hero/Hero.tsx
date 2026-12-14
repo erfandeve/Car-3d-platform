@@ -16,11 +16,11 @@ export async function Hero() {
         <>
           <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-brand-300 backdrop-blur">
             <span className="size-1.5 rounded-full bg-brand-500" aria-hidden />
-            فروشگاه آنلاین لوازم یدکی خودرو
+            مرادی کار · فروشگاه لوازم یدکی در مشهد
           </p>
           <h1 className="text-[2rem] font-black leading-[1.25] tracking-tight sm:text-5xl sm:leading-[1.2]">
             لوازم یدکی <span className="text-brand-500">مرادی</span>
-            <span className="mt-2 block text-lg font-bold text-white/80 sm:text-2xl">قطعه‌ی درست، برای خودروی شما</span>
+            <span className="mt-2 block text-lg font-bold text-white/80 sm:text-2xl">خرید لوازم یدکی ایران‌خودرو و سایپا در مشهد</span>
           </h1>
           <p className="mx-auto mt-3 hidden max-w-lg text-sm leading-7 text-white/60 sm:block">
             خودروی خود را انتخاب کنید و روی هر قسمت آن بزنید؛ کاپوت باز می‌شود، چرخ جدا می‌شود و فقط قطعه‌های سازگار با همان خودرو را می‌بینید.

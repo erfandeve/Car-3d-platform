@@ -12,7 +12,7 @@ export function MakerMenu({ maker }: { maker: MakerMenuData[number] }) {
   return (
     <div className="group relative">
       <Link
-        href={`/products?maker=${maker.slug}`}
+        href={`/lavazem-yadaki/${maker.slug === "ikco" ? "iran-khodro" : "saipa"}`}
         className="flex h-12 items-center gap-1.5 rounded-lg px-3 font-bold text-ink-900 hover:text-brand-600 group-hover:text-brand-600"
         aria-haspopup="true"
       >
@@ -28,7 +28,7 @@ export function MakerMenu({ maker }: { maker: MakerMenuData[number] }) {
             </span>
             قطعات خودروهای {maker.name}
           </p>
-          <Link href={`/products?maker=${maker.slug}`} className="flex items-center gap-1 text-xs font-bold text-brand-600 hover:text-brand-700">
+          <Link href={`/lavazem-yadaki/${maker.slug === "ikco" ? "iran-khodro" : "saipa"}`} className="flex items-center gap-1 text-xs font-bold text-brand-600 hover:text-brand-700">
             مشاهده‌ی همه ({faNum(maker.total)})
             <ArrowLeft className="size-3.5" aria-hidden />
           </Link>

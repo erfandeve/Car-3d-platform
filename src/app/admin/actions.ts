@@ -22,23 +22,35 @@ const int = (min = 0) =>
   z.preprocess((v) => (typeof v === "string" ? Number(toEnDigits(v).replace(/[,\s٬]/g, "")) : v), z.number().int().min(min));
 
 const productSchema = z.object({
-  name: z.string().trim().min(3, "نام کالا کوتاه است.").max(140),
-  slug: z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "نامک فقط حروف لاتین کوچک، عدد و خط تیره.").max(80),
-  brand: z.string().trim().min(1, "برند را وارد کنید.").max(60),
-  category: z.enum(CATEGORIES.map((c) => c.slug) as [string, ...string[]], { error: "دسته را انتخاب کنید." }),
+  name: z.string().trim().min(2, "نام کالا را وارد کنید.").max(140),
+  // اختیاری: خالی = از روی نام ساخته می‌شود (آدرس فارسی برای سئو بهتر است)
+  slug: z.string().trim().toLowerCase().max(80).regex(/^$|^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u, "نامک فقط حروف، عدد و خط تیره."),
+  brand: z.string().trim().max(60),
+  category: z.preprocess((v) => v || "other", z.enum(CATEGORIES.map((c) => c.slug) as [string, ...string[]])),
   price: int(1000),
   compareAt: z.preprocess((v) => (v === "" || v == null ? undefined : v), int(0).optional()),
-  stock: int(0),
-  partNumber: z.string().trim().min(1, "شماره فنی را وارد کنید.").max(60),
-  origin: z.string().trim().min(1, "کشور سازنده را وارد کنید.").max(40),
-  warranty: z.string().trim().min(1, "گارانتی را وارد کنید.").max(60),
-  art: z.enum(PART_ARTS),
-  description: z.string().trim().min(20, "توضیحات حداقل ۲۰ نویسه.").max(3000),
+  stock: z.preprocess((v) => (v === "" || v == null ? "10" : v), int(0)),
+  partNumber: z.string().trim().max(60),
+  origin: z.string().trim().max(40),
+  warranty: z.string().trim().max(60),
+  art: z.preprocess((v) => v || undefined, z.enum(PART_ARTS).optional()),
+  description: z.string().trim().max(3000),
   specs: z.string().max(3000).default(""),
-  cars: z.array(z.enum(CARS.map((c) => c.slug) as [string, ...string[]])).min(1, "حداقل یک خودروی سازگار انتخاب کنید."),
+  cars: z.array(z.enum(CARS.map((c) => c.slug) as [string, ...string[]])),
   tags: z.array(z.enum(["bestseller", "new", "original"])).default([]),
   active: z.boolean(),
 });
+
+/** «فیلتر روغن پژو ۲۰۶» → «فیلتر-روغن-پژو-206» */
+function slugify(name: string) {
+  return toEnDigits(name)
+    .toLowerCase()
+    .replace(/\u200c/g, "-")
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 70)
+    .replace(/-+$/, "");
+}
 
 function parseProduct(fd: FormData) {
   const raw = Object.fromEntries(
@@ -68,6 +80,16 @@ export async function saveProduct(id: string | null, _prev: FormState, fd: FormD
   const d = parsed.data;
   if (d.compareAt != null && d.compareAt <= d.price) return { error: "قیمت قبل از تخفیف باید از قیمت فعلی بیشتر باشد.", fields: { compareAt: "نامعتبر" }, values };
 
+  if (!d.slug) {
+    // نامک خودکار از نام کالا؛ در صورت تکرار، شماره اضافه می‌شود
+    const base = slugify(d.name) || "kala";
+    d.slug = base;
+    for (let n = 2; ; n++) {
+      const taken = await db.product.findUnique({ where: { slug: d.slug }, select: { id: true } });
+      if (!taken || taken.id === id) break;
+      d.slug = `${base}-${n}`;
+    }
+  }
   const clash = await db.product.findUnique({ where: { slug: d.slug }, select: { id: true } });
   if (clash && clash.id !== id) return { error: "این نامک قبلاً برای کالای دیگری استفاده شده است.", fields: { slug: "تکراری" }, values };
 
@@ -86,7 +108,8 @@ export async function saveProduct(id: string | null, _prev: FormState, fd: FormD
   }
   const images = [...keep, ...added];
 
-  const data = { ...d, compareAt: d.compareAt ?? null, specs: parseSpecs(d.specs), images };
+  const art = d.art ?? CATEGORIES.find((c) => c.slug === d.category)?.art ?? "belt";
+  const data = { ...d, art, compareAt: d.compareAt ?? null, specs: parseSpecs(d.specs), images };
   if (id) {
     await db.product.update({ where: { id }, data });
   } else {

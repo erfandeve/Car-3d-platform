@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { Container } from "@/components/ui/Container";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
-import { faNum } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "درباره ما",
-  description: "لوازم یدکی مرادی؛ بیش از سه دهه تجربه در تأمین قطعات اصلی خودرو در بازار تهران.",
+  description: "درباره‌ی لوازم یدکی مرادی (مرادی کار)؛ فروشگاه لوازم یدکی ایران‌خودرو و سایپا در مشهد با ضمانت اصالت کالا و ارسال به سراسر ایران.",
   alternates: { canonical: "/about" },
 };
 
@@ -14,13 +13,17 @@ export default function AboutPage() {
     <Container className="max-w-4xl">
       <Breadcrumbs items={[{ name: "درباره ما" }]} />
       <article className="rounded-[var(--radius-card)] bg-white p-6 leading-8 text-ink-700 sm:p-10">
-        <h1 className="mb-4 text-3xl font-black text-ink-900">درباره‌ی لوازم یدکی مرادی</h1>
+        <h1 className="mb-4 text-3xl font-black text-ink-900">درباره‌ی لوازم یدکی مرادی (مرادی کار)</h1>
         <p>
-          فروشگاه مرادی در سال ۱۳۶۸ با یک مغازه‌ی کوچک در بازار لوازم یدکی چراغ برق تهران شروع به کار کرد. اصل ما از روز اول ساده
-          بود: قطعه‌ای را بفروشیم که خودمان روی ماشین خودمان می‌بندیم. امروز همین اصل را به فروشگاه اینترنتی آورده‌ایم.
+          لوازم یدکی مرادی که مشتریان آن را با نام «مرادی کار» هم می‌شناسند، فروشگاه تخصصی لوازم یدکی خودروهای ایران‌خودرو و سایپا در
+          مشهد است. اصل ما ساده است: قطعه‌ای را بفروشیم که خودمان روی ماشین خودمان می‌بندیم؛ اصل، سالم و با قیمت منصفانه.
+        </p>
+        <p className="mt-3">
+          در فروشگاه اینترنتی مرادی کار می‌توانید قطعات پژو ۲۰۶، پژو ۴۰۵، پارس، سمند، دنا، پراید، سایپا ۱۱۱ و تیبا را بر اساس خودروی خود
+          پیدا کنید، آنلاین سفارش دهید و در مشهد همان روز و در سایر شهرها با پست یا تیپاکس تحویل بگیرید.
         </p>
         <ul className="my-8 grid gap-3 sm:grid-cols-3">
-          {[["۳۵+", "سال تجربه"], [faNum(12000) + "+", "مشتری راضی"], ["۲۰۰+", "برند معتبر"]].map(([n, l]) => (
+          {[["ضمانت", "اصالت همه‌ی کالاها"], ["مشهد", "ارسال همان روز"], ["۷ روز", "مهلت بازگشت کالا"]].map(([n, l]) => (
             <li key={l} className="rounded-2xl bg-ink-50 p-5 text-center">
               <p className="text-3xl font-black text-brand-600">{n}</p>
               <p className="text-sm text-ink-500">{l}</p>
